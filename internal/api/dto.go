@@ -12,12 +12,12 @@ type TestCase struct {
 }
 
 type RunResponse struct {
-	Status string        `json:"status"`
-	Build  BuildResponse `json:"build"`
-	Tests  []TestResult  `json:"tests"`
+	Status string       `json:"status"`
+	Build  BuildResult  `json:"build"`
+	Tests  []TestResult `json:"tests"`
 }
 
-type BuildResponse struct {
+type BuildResult struct {
 	Status string `json:"status"`
 	Error  string `json:"error,omitempty"`
 }
