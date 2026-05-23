@@ -18,7 +18,7 @@ func RunHandler(w http.ResponseWriter, r *http.Request) {
 
 	response := RunResponse{
 		Status: "accepted",
-		Build: BuildResponse{
+		Build: BuildResult{
 			Status: "ok",
 		},
 		Tests: []TestResult{},

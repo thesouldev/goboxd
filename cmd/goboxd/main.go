@@ -8,6 +8,7 @@ import (
 
 	"github.com/BriefJarl/goboxd-sandbox/internal/api"
 	"github.com/BriefJarl/goboxd-sandbox/internal/config"
+	"github.com/BriefJarl/goboxd-sandbox/internal/sandbox"
 )
 
 func main() {
@@ -20,8 +21,28 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
 	log.Println("Loaded:", lang.Name)
+
+	ws, err := sandbox.NewWorkspace(
+		"solution.cpp",
+		`#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "hello cpp";
+    return 0;
+}`,
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer ws.Cleanup()
+
+	result := sandbox.ExecuteCPP(ws)
+
+	log.Println("stdout:", result.Stdout)
+	log.Println("stderr:", result.Stderr)
+	log.Println("error:", result.Err)
 
 	r := chi.NewRouter()
 
