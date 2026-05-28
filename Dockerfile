@@ -15,10 +15,11 @@ RUN git clone --depth 1 --branch ${NSJAIL_VERSION} https://github.com/google/nsj
     && make -C /src/nsjail \
     && install -m 0755 /src/nsjail/nsjail /usr/local/bin/nsjail
 
-# ---- Builder / dev image (Go + linters + nsjail) ----
+# ---- Builder / dev image (Go + linters + nsjail + runtimes) ----
 FROM golang:${GO_VERSION}-${DEBIAN_VERSION} AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libnl-route-3-200 libprotobuf32 \
+        python3 gcc g++ default-jdk-headless nodejs \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=nsjail-builder /usr/local/bin/nsjail /usr/local/bin/nsjail
 RUN go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
@@ -32,6 +33,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/goboxd ./cmd/gobox
 FROM debian:${DEBIAN_VERSION}-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates libnl-route-3-200 libprotobuf32 \
+        python3 gcc g++ libc6-dev default-jdk-headless nodejs \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=nsjail-builder /usr/local/bin/nsjail /usr/local/bin/nsjail
 COPY --from=builder        /out/goboxd          /usr/local/bin/goboxd
