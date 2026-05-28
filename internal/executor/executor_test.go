@@ -7,25 +7,21 @@ import (
 	"time"
 )
 
-// These tests invoke real compilers/interpreters and are expected to run
-// inside the Docker tools container (make test) where all runtimes are
-// installed. Individual tests are skipped on hosts missing the required binary.
-
-func skipIfMissing(t *testing.T, binary string) {
+func skipIfMissing(t *testing.T, bin string) {
 	t.Helper()
-	if _, err := exec.LookPath(binary); err != nil {
-		t.Skipf("skipping: %s not found on PATH", binary)
+	if _, err := exec.LookPath(bin); err != nil {
+		t.Skipf("%s not found, skipping", bin)
 	}
 }
 
-func TestExecute_PythonHelloWorld(t *testing.T) {
+func TestExecute_PythonHello(t *testing.T) {
 	skipIfMissing(t, "python3")
 	resp := Execute(context.Background(), "python", `print("hello world")`)
 	if resp.ExitCode != 0 {
-		t.Fatalf("expected exit code 0, got %d (stderr: %s, error: %s)", resp.ExitCode, resp.Stderr, resp.Error)
+		t.Fatalf("exit %d: stderr=%q err=%q", resp.ExitCode, resp.Stderr, resp.Error)
 	}
-	if got := resp.Stdout; got != "hello world\n" {
-		t.Errorf("stdout = %q, want %q", got, "hello world\n")
+	if resp.Stdout != "hello world\n" {
+		t.Errorf("stdout = %q, want %q", resp.Stdout, "hello world\n")
 	}
 }
 
@@ -33,48 +29,40 @@ func TestExecute_BashEcho(t *testing.T) {
 	skipIfMissing(t, "bash")
 	resp := Execute(context.Background(), "bash", `echo "hello bash"`)
 	if resp.ExitCode != 0 {
-		t.Fatalf("expected exit code 0, got %d (stderr: %s, error: %s)", resp.ExitCode, resp.Stderr, resp.Error)
+		t.Fatalf("exit %d: stderr=%q err=%q", resp.ExitCode, resp.Stderr, resp.Error)
 	}
-	if got := resp.Stdout; got != "hello bash\n" {
-		t.Errorf("stdout = %q, want %q", got, "hello bash\n")
+	if resp.Stdout != "hello bash\n" {
+		t.Errorf("stdout = %q, want %q", resp.Stdout, "hello bash\n")
 	}
 }
 
-func TestExecute_CHelloWorld(t *testing.T) {
+func TestExecute_CHello(t *testing.T) {
 	skipIfMissing(t, "gcc")
-	code := `#include <stdio.h>
-int main() {
-    printf("hello c");
-    return 0;
-}
-`
+	code := "#include <stdio.h>\nint main() { printf(\"hello c\"); return 0; }\n"
 	resp := Execute(context.Background(), "c", code)
 	if resp.ExitCode != 0 {
-		t.Fatalf("expected exit code 0, got %d (stderr: %s, error: %s)", resp.ExitCode, resp.Stderr, resp.Error)
+		t.Fatalf("exit %d: stderr=%q err=%q", resp.ExitCode, resp.Stderr, resp.Error)
 	}
-	if got := resp.Stdout; got != "hello c" {
-		t.Errorf("stdout = %q, want %q", got, "hello c")
+	if resp.Stdout != "hello c" {
+		t.Errorf("stdout = %q, want %q", resp.Stdout, "hello c")
 	}
 }
 
 func TestExecute_UnsupportedLanguage(t *testing.T) {
-	resp := Execute(context.Background(), "brainfuck", `++++++++++.`)
-	if resp.ExitCode != 1 {
-		t.Fatalf("expected exit code 1 for unsupported language, got %d", resp.ExitCode)
-	}
-	if resp.Error == "" {
-		t.Error("expected a non-empty error for unsupported language")
+	resp := Execute(context.Background(), "brainfuck", `+.`)
+	if resp.ExitCode != 1 || resp.Error == "" {
+		t.Fatalf("expected error for unsupported language, got exit=%d err=%q", resp.ExitCode, resp.Error)
 	}
 }
 
-func TestExecute_PythonSyntaxError(t *testing.T) {
+func TestExecute_SyntaxError(t *testing.T) {
 	skipIfMissing(t, "python3")
 	resp := Execute(context.Background(), "python", `def f(`)
 	if resp.ExitCode == 0 {
-		t.Fatal("expected non-zero exit code for syntax error")
+		t.Fatal("expected non-zero exit for syntax error")
 	}
 	if resp.Stderr == "" {
-		t.Error("expected stderr to contain the syntax error")
+		t.Error("expected stderr output")
 	}
 }
 
@@ -83,13 +71,9 @@ func TestExecute_Timeout(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	resp := Execute(ctx, "python", `
-import time
-while True:
-    time.sleep(1)
-`)
+	resp := Execute(ctx, "python", "import time\nwhile True: time.sleep(1)")
 	if resp.ExitCode != 124 {
-		t.Fatalf("expected exit code 124 (timeout), got %d", resp.ExitCode)
+		t.Fatalf("exit = %d, want 124", resp.ExitCode)
 	}
 	if resp.Error != "execution timed out" {
 		t.Errorf("error = %q, want %q", resp.Error, "execution timed out")
@@ -98,24 +82,31 @@ while True:
 
 func TestExecute_CaseInsensitive(t *testing.T) {
 	skipIfMissing(t, "python3")
-	resp := Execute(context.Background(), "PYTHON", `print("upper")`)
+	resp := Execute(context.Background(), "PYTHON", `print("ok")`)
 	if resp.ExitCode != 0 {
-		t.Fatalf("expected exit code 0 for case-insensitive lookup, got %d (error: %s)", resp.ExitCode, resp.Error)
+		t.Fatalf("exit %d for uppercase language name", resp.ExitCode)
 	}
 }
 
 func TestSupportedLanguages(t *testing.T) {
-	langs := SupportedLanguages()
-	if len(langs) < 6 {
-		t.Errorf("expected at least 6 languages, got %d", len(langs))
+	if n := len(SupportedLanguages()); n < 6 {
+		t.Errorf("got %d languages, want >= 6", n)
 	}
 }
 
 func TestIsSupported(t *testing.T) {
-	if !IsSupported("python") {
-		t.Error("python should be supported")
+	tests := []struct {
+		lang string
+		want bool
+	}{
+		{"python", true},
+		{"c", true},
+		{"brainfuck", false},
+		{"", false},
 	}
-	if IsSupported("brainfuck") {
-		t.Error("brainfuck should not be supported")
+	for _, tt := range tests {
+		if got := IsSupported(tt.lang); got != tt.want {
+			t.Errorf("IsSupported(%q) = %v, want %v", tt.lang, got, tt.want)
+		}
 	}
 }

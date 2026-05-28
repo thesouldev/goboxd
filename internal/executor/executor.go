@@ -1,12 +1,10 @@
-// Package executor provides language-aware code execution.
-//
-// It writes user-supplied source code to a temporary directory, optionally
-// compiles it, runs it, and captures stdout, stderr, and the exit code.
+// Package executor runs user-submitted code in supported languages.
 package executor
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,35 +16,22 @@ import (
 	"github.com/thesouldev/goboxd/internal/models"
 )
 
-// DefaultTimeout is applied when the caller's context has no deadline.
+// DefaultTimeout is used when the caller's context has no deadline.
 const DefaultTimeout = 10 * time.Second
 
-// langConfig describes how to compile and run a single language.
+// langConfig holds the compile and run commands for a language.
 type langConfig struct {
-	Extension string   // e.g. ".py"
-	Filename  string   // fixed source filename (empty → auto-generated)
-	Compile   []string // compile command template; empty for interpreted langs
-	Run       []string // run command template
+	Extension string
+	Filename  string   // fixed filename (e.g. "Main.java"); empty = auto
+	Compile   []string // empty for interpreted languages
+	Run       []string
 }
 
-// Placeholder tokens replaced at execution time:
-//
-//	{file} → absolute path to the source file
-//	{out}  → absolute path to the compiled binary (compiled langs only)
-//	{dir}  → absolute path to the temp directory
+// Placeholders: {file} = source path, {out} = binary path, {dir} = temp dir.
 var languages = map[string]langConfig{
-	"python": {
-		Extension: ".py",
-		Run:       []string{"python3", "{file}"},
-	},
-	"bash": {
-		Extension: ".sh",
-		Run:       []string{"bash", "{file}"},
-	},
-	"node": {
-		Extension: ".js",
-		Run:       []string{"node", "{file}"},
-	},
+	"python": {Extension: ".py", Run: []string{"python3", "{file}"}},
+	"bash":   {Extension: ".sh", Run: []string{"bash", "{file}"}},
+	"node":   {Extension: ".js", Run: []string{"node", "{file}"}},
 	"c": {
 		Extension: ".c",
 		Compile:   []string{"gcc", "-o", "{out}", "{file}"},
@@ -65,26 +50,24 @@ var languages = map[string]langConfig{
 	},
 }
 
-// SupportedLanguages returns the list of registered language names.
+// SupportedLanguages returns all registered language names.
 func SupportedLanguages() []string {
-	keys := make([]string, 0, len(languages))
+	out := make([]string, 0, len(languages))
 	for k := range languages {
-		keys = append(keys, k)
+		out = append(out, k)
 	}
-	return keys
+	return out
 }
 
-// IsSupported reports whether lang is a registered language.
+// IsSupported checks if a language is in the registry (case-insensitive).
 func IsSupported(lang string) bool {
 	_, ok := languages[strings.ToLower(lang)]
 	return ok
 }
 
-// Execute runs the given source code in the specified language and returns the
-// result. It respects ctx for cancellation and timeouts.
+// Execute compiles (if needed) and runs the given code, returning the result.
 func Execute(ctx context.Context, language, code string) models.RunResponse {
-	lang := strings.ToLower(language)
-	cfg, ok := languages[lang]
+	cfg, ok := languages[strings.ToLower(language)]
 	if !ok {
 		return models.RunResponse{
 			ExitCode: 1,
@@ -92,65 +75,57 @@ func Execute(ctx context.Context, language, code string) models.RunResponse {
 		}
 	}
 
-	// Apply a default timeout if the caller has none.
 	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, DefaultTimeout)
 		defer cancel()
 	}
 
-	// Create a temp directory for this execution.
 	tmpDir, err := os.MkdirTemp("", "goboxd-*")
 	if err != nil {
-		return models.RunResponse{ExitCode: 1, Error: "failed to create temp dir: " + err.Error()}
+		return models.RunResponse{ExitCode: 1, Error: err.Error()}
 	}
 	defer os.RemoveAll(tmpDir)
 
-	// Determine the source filename.
+	// Write source file.
 	filename := cfg.Filename
 	if filename == "" {
 		filename = "code" + cfg.Extension
 	}
 	srcPath := filepath.Join(tmpDir, filename)
 	if err := os.WriteFile(srcPath, []byte(code), 0644); err != nil {
-		return models.RunResponse{ExitCode: 1, Error: "failed to write source: " + err.Error()}
+		return models.RunResponse{ExitCode: 1, Error: err.Error()}
 	}
 
 	outPath := filepath.Join(tmpDir, "a.out")
 
-	// Compile step (if needed).
+	// Compile (compiled languages only).
 	if len(cfg.Compile) > 0 {
-		compileArgs := expandTemplate(cfg.Compile, srcPath, outPath, tmpDir)
-		resp, ok := runCmd(ctx, compileArgs[0], compileArgs[1:], tmpDir)
-		if !ok {
-			// Compilation failed — return immediately.
+		args := expand(cfg.Compile, srcPath, outPath, tmpDir)
+		if resp, ok := run(ctx, args, tmpDir); !ok {
 			return resp
 		}
 	}
 
-	// Run step.
-	runArgs := expandTemplate(cfg.Run, srcPath, outPath, tmpDir)
-	resp, _ := runCmd(ctx, runArgs[0], runArgs[1:], tmpDir)
+	// Run.
+	args := expand(cfg.Run, srcPath, outPath, tmpDir)
+	resp, _ := run(ctx, args, tmpDir)
 	return resp
 }
 
-// expandTemplate replaces {file}, {out}, and {dir} placeholders in a command
-// template.
-func expandTemplate(tmpl []string, file, out, dir string) []string {
+// expand replaces {file}, {out}, and {dir} in a command template.
+func expand(tmpl []string, file, out, dir string) []string {
+	r := strings.NewReplacer("{file}", file, "{out}", out, "{dir}", dir)
 	result := make([]string, len(tmpl))
 	for i, s := range tmpl {
-		s = strings.ReplaceAll(s, "{file}", file)
-		s = strings.ReplaceAll(s, "{out}", out)
-		s = strings.ReplaceAll(s, "{dir}", dir)
-		result[i] = s
+		result[i] = r.Replace(s)
 	}
 	return result
 }
 
-// runCmd executes a command and returns a RunResponse. The bool return value
-// indicates whether the command exited successfully (exit code 0).
-func runCmd(ctx context.Context, name string, args []string, dir string) (models.RunResponse, bool) {
-	cmd := exec.CommandContext(ctx, name, args...)
+// run executes a command and returns the result. The bool is true on exit 0.
+func run(ctx context.Context, argv []string, dir string) (models.RunResponse, bool) {
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = dir
 
 	var stdout, stderr bytes.Buffer
@@ -158,30 +133,34 @@ func runCmd(ctx context.Context, name string, args []string, dir string) (models
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()
+
 	resp := models.RunResponse{
 		Stdout: stdout.String(),
 		Stderr: stderr.String(),
 	}
 
-	if err != nil {
-		if ctx.Err() == context.DeadlineExceeded {
-			resp.ExitCode = 124 // same convention as `timeout(1)`
-			resp.Error = "execution timed out"
-			return resp, false
-		}
-		if exitErr, ok := err.(*exec.ExitError); ok {
-			if status, ok := exitErr.Sys().(syscall.WaitStatus); ok {
-				resp.ExitCode = status.ExitStatus()
-			} else {
-				resp.ExitCode = 1
-			}
-		} else {
-			resp.ExitCode = 1
-			resp.Error = err.Error()
-		}
+	if err == nil {
+		return resp, true
+	}
+
+	// Timeout.
+	if ctx.Err() == context.DeadlineExceeded {
+		resp.ExitCode = 124
+		resp.Error = "execution timed out"
 		return resp, false
 	}
 
-	resp.ExitCode = 0
-	return resp, true
+	// Non-zero exit.
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		if status, ok := exitErr.Sys().(syscall.WaitStatus); ok {
+			resp.ExitCode = status.ExitStatus()
+		} else {
+			resp.ExitCode = 1
+		}
+	} else {
+		resp.ExitCode = 1
+		resp.Error = err.Error()
+	}
+	return resp, false
 }

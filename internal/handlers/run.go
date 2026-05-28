@@ -8,8 +8,7 @@ import (
 	"github.com/thesouldev/goboxd/internal/models"
 )
 
-// RunHandler handles POST /run requests. It decodes a RunRequest from the
-// JSON body, executes the code, and returns a RunResponse.
+// RunHandler accepts POST /run, executes code, and returns the result as JSON.
 func RunHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -19,31 +18,26 @@ func RunHandler(w http.ResponseWriter, r *http.Request) {
 	var req models.RunRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, models.RunResponse{
-			ExitCode: 1,
-			Error:    "invalid JSON: " + err.Error(),
+			ExitCode: 1, Error: "invalid JSON: " + err.Error(),
 		})
 		return
 	}
 
 	if req.Language == "" {
 		writeJSON(w, http.StatusBadRequest, models.RunResponse{
-			ExitCode: 1,
-			Error:    "language is required",
+			ExitCode: 1, Error: "language is required",
 		})
 		return
 	}
 	if req.Code == "" {
 		writeJSON(w, http.StatusBadRequest, models.RunResponse{
-			ExitCode: 1,
-			Error:    "code is required",
+			ExitCode: 1, Error: "code is required",
 		})
 		return
 	}
-
 	if !executor.IsSupported(req.Language) {
 		writeJSON(w, http.StatusBadRequest, models.RunResponse{
-			ExitCode: 1,
-			Error:    "unsupported language: " + req.Language,
+			ExitCode: 1, Error: "unsupported language: " + req.Language,
 		})
 		return
 	}
@@ -52,8 +46,7 @@ func RunHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// writeJSON marshals v as JSON and writes it to w with the given status code.
-func writeJSON(w http.ResponseWriter, status int, v interface{}) {
+func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(v)

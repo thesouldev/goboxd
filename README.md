@@ -2,68 +2,41 @@
 
 # goboxd
 
-**A Go HTTP service for executing untrusted code in isolated sandboxes.**
+**Run code safely over HTTP — in any language, inside Docker.**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.23-00ADD8.svg?logo=go&logoColor=white)](https://go.dev)
 [![Docker](https://img.shields.io/badge/Docker-Required-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/thesouldev/goboxd/pulls)
 
 </div>
 
 ---
 
-## Overview
-
-goboxd is an HTTP service written in Go that compiles and runs untrusted code inside Docker containers and returns the result. It supports both interpreted and compiled languages, enforces execution timeouts, and cleans up after every request.
+goboxd is a small Go server that takes source code via HTTP, runs it inside a Docker container, and gives you back the output. It handles both interpreted languages (Python, Bash, Node.js) and compiled ones (C, C++, Java) — with timeouts and automatic cleanup.
 
 ## Quick Start
+
+You only need Docker. No Go, no compilers — everything runs in containers.
 
 ```sh
 git clone https://github.com/thesouldev/goboxd.git
 cd goboxd
-make build   # build the Docker image
-make run     # start the service on :8080
+make build        # build the image
+make run          # start on :8080
 ```
 
-No Go toolchain or compilers are needed on the host — everything runs in containers.
-
-## API Reference
-
-### `GET /healthz`
-
-Liveness probe. Returns `200 OK` with body `OK`.
+Try it:
 
 ```sh
-curl http://localhost:8080/healthz
+# health check
+curl localhost:8080/healthz
 # OK
-```
 
-### `POST /run`
-
-Execute source code in a supported language.
-
-**Request body** (JSON):
-
-| Field      | Type   | Required | Description                       |
-|------------|--------|----------|-----------------------------------|
-| `language` | string | ✓        | Language name (see table below)   |
-| `code`     | string | ✓        | Source code to execute             |
-
-**Response body** (JSON):
-
-| Field       | Type   | Description                                     |
-|-------------|--------|-------------------------------------------------|
-| `stdout`    | string | Standard output from the program                |
-| `stderr`    | string | Standard error from the program                 |
-| `exit_code` | int    | Process exit code (`0` = success, `124` = timeout) |
-| `error`     | string | Service-level error (empty on success)          |
-
-**Example — interpreted language (Python):**
-
-```sh
-curl -s -X POST http://localhost:8080/run \
+# run some Python
+curl -s -X POST localhost:8080/run \
   -H 'Content-Type: application/json' \
-  -d '{"language":"python","code":"print(\"hello world\")"}' | jq .
+  -d '{"language": "python", "code": "print(\"hello world\")"}' | jq .
 ```
 
 ```json
@@ -74,70 +47,103 @@ curl -s -X POST http://localhost:8080/run \
 }
 ```
 
-**Example — compiled language (C):**
+Compiled languages work too:
 
 ```sh
-curl -s -X POST http://localhost:8080/run \
+curl -s -X POST localhost:8080/run \
   -H 'Content-Type: application/json' \
-  -d '{"language":"c","code":"#include <stdio.h>\nint main(){printf(\"hello c\");return 0;}"}' | jq .
+  -d '{"language": "c", "code": "#include <stdio.h>\nint main() { printf(\"hi\"); return 0; }"}' | jq .
 ```
 
 ```json
 {
-  "stdout": "hello c",
+  "stdout": "hi",
   "stderr": "",
   "exit_code": 0
 }
 ```
 
-**Error responses:**
+## API
 
-| Status | Condition                          |
-|--------|------------------------------------|
-| `400`  | Missing/empty `language` or `code`, unsupported language, malformed JSON |
-| `405`  | Non-POST method                    |
+### `GET /healthz`
+
+Returns `200 OK`. Use it for health checks.
+
+### `POST /run`
+
+Send code, get output.
+
+**Request:**
+
+```json
+{
+  "language": "python",
+  "code": "print(2 + 2)"
+}
+```
+
+**Response:**
+
+```json
+{
+  "stdout": "4\n",
+  "stderr": "",
+  "exit_code": 0
+}
+```
+
+| Field       | Type   | Description |
+|-------------|--------|-------------|
+| `stdout`    | string | What the program printed to stdout |
+| `stderr`    | string | What the program printed to stderr |
+| `exit_code` | int    | `0` = success, `124` = timed out |
+| `error`     | string | Only set if something went wrong on our end |
+
+**Errors:**
+
+| Status | When |
+|--------|------|
+| `400`  | Missing `language` or `code`, unsupported language, bad JSON |
+| `405`  | Not a POST request |
 
 ## Supported Languages
 
-| Language | Type        | Runtime     |
-|----------|-------------|-------------|
-| Python   | Interpreted | `python3`   |
-| Bash     | Interpreted | `bash`      |
-| Node.js  | Interpreted | `node`      |
-| C        | Compiled    | `gcc`       |
-| C++      | Compiled    | `g++`       |
-| Java     | Compiled    | `javac` / `java` (class must be named `Main`) |
+| Language | Key      | How it runs |
+|----------|----------|-------------|
+| Python   | `python` | `python3`   |
+| Bash     | `bash`   | `bash`      |
+| Node.js  | `node`   | `node`      |
+| C        | `c`      | `gcc` → run binary |
+| C++      | `cpp`    | `g++` → run binary |
+| Java     | `java`   | `javac` → `java` (class must be named `Main`) |
 
-## Project Structure
+## Project Layout
 
 ```
-.
-├── cmd/goboxd/          binary entry point, server wiring
-├── internal/
-│   ├── executor/        language registry + code execution engine
-│   ├── handlers/        HTTP handlers for /healthz and /run
-│   └── models/          request / response types
-├── tests/               integration tests
-├── docs/                additional documentation
-├── Dockerfile           multi-stage build (nsjail, Go, runtimes)
-├── docker-compose.yml   dev services
-└── Makefile             build / test / lint shortcuts
+cmd/goboxd/        → entry point
+internal/
+  executor/        → compiles and runs code
+  handlers/        → HTTP handlers
+  models/          → request/response types
+tests/             → integration tests
+Dockerfile         → multi-stage build
+docker-compose.yml → local dev setup
+Makefile           → shortcuts
 ```
 
-## Running Tests
+## Tests
 
 ```sh
-make test          # unit tests (runs inside Docker)
-make integration   # end-to-end tests
-make lint          # golangci-lint
+make test          # unit tests (in Docker)
+make lint          # linter
 ```
 
-Unit tests for the executor package invoke real compilers and interpreters, so they run inside the Docker tools container where all runtimes are installed. Tests that require a missing binary are automatically skipped.
+Tests that need a compiler (like the C test) will skip automatically if you run them outside Docker.
 
 ## Contributing
 
-Contributions are welcome. Open an issue to discuss substantial changes before sending a pull request.
+PRs are welcome! For big changes, open an issue first so we can talk it through. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 
-This project is distributed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for the full text.
+[GPL v3](LICENSE)
