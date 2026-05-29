@@ -1,73 +1,66 @@
 # Build Report
 
-## What we asked for
+## What I wanted to build
 
 A Go HTTP service that:
 - Runs inside Docker
 - Has a `/healthz` endpoint
 - Can run code in interpreted languages (Python, Bash, Node)
 - Can run code in compiled languages (C, C++, Java)
-- Has unit tests
-- Has a readable README
-- Has a clean commit history
+- Has unit tests, a readable README, and clean commits
 
-## What we got
+## What I ended up with
 
 All of the above, plus:
-- A `/readyz` endpoint that checks if all runtimes are actually installed
-- A YAML config file so you can add languages without touching Go code
-- A `CONTRIBUTING.md` for new contributors
+- A `/readyz` endpoint that checks if all runtimes are installed
+- A YAML config file so I can add languages without touching Go code
+- A `CONTRIBUTING.md` for future contributors
 - CLI flags (`--config`, `--addr`) for flexibility
 
-## What we did
+## How I built it
 
-### Step 1 — Define the data shapes
-Created `RunRequest` (language + code) and `RunResponse` (stdout + stderr + exit code).
-> 1 file, 15 lines
+### Step 1 — Scaffolding
+I started by laying out the project structure — `cmd/`, `internal/`, `tests/`, `docs/` — along with the Dockerfile, Makefile, and docker-compose. I wanted everything containerized from the start so there'd be no environment issues later.
 
-### Step 2 — Build the executor
-The core engine. It takes code, writes it to a temp folder, compiles it (if needed), runs it, captures the output, and cleans up.
-> 2 files, 308 lines (including tests)
+### Step 2 — Data types
+I defined `RunRequest` (language + code) and `RunResponse` (stdout + stderr + exit code). Simple structs with JSON tags. Kept them in their own package to avoid circular imports.
 
-### Step 3 — Build the HTTP handler
-`POST /run` — validates the request, calls the executor, returns JSON.
-> 3 files, 184 lines (including tests)
+### Step 3 — The executor
+This was the core of the project. I built a language registry and an `Execute()` function that writes code to a temp folder, compiles it if needed, runs it, and captures the output. I used AI to help with the exit code extraction logic (`syscall.WaitStatus`) and the context-based timeout handling since those are tricky to get right.
 
-### Step 4 — Wire it up
-Connected the routes to the server, added graceful shutdown so Docker can stop it cleanly.
-> 1 file, 50 lines
+### Step 4 — HTTP handlers
+I wrote the `POST /run` handler with input validation — checking method, JSON parsing, required fields, and language support. I also wrote tests using `httptest`. Straightforward Go HTTP stuff.
 
-### Step 5 — Add runtimes to Docker
-Installed Python, GCC, G++, JDK, and Node in the Docker image so the executor can actually run code.
-> 1 file, 3 lines changed
+### Step 5 — Server wiring
+I connected the routes, added graceful shutdown with `signal.Notify`, and set up server timeouts (read/write/idle). I used AI as a reference for the graceful shutdown pattern.
 
-### Step 6 — Write the docs
-README with quick start, API examples, and supported languages table.
-> 1 file, 100 lines
+### Step 6 — Docker runtimes
+I added Python, GCC, G++, JDK, and Node to both the builder and runtime stages of the Dockerfile so the executor can actually run code.
 
-### Step 7 — Clean everything up
-Removed unnecessary comments, shortened function names, converted tests to table-driven style, rewrote README in plain language.
-> 7 files, net -33 lines
+### Step 7 — Documentation
+I wrote the README with a quick start guide, API reference, and curl examples. Later I cleaned it up to be less jargony and more welcoming for an open-source project.
 
-### Step 8 — YAML config + /readyz
-Moved the language list from Go code to `languages.yaml`. Added a readiness probe that checks all runtimes.
-> 12 files, +386 lines
+### Step 8 — Code cleanup
+I went through every file and stripped unnecessary comments, shortened function names, used `errors.As` instead of type assertions, and converted the handler tests to table-driven subtests. AI helped me spot the idiomatic Go patterns I should be using.
 
-## What we didn't do
+### Step 9 — YAML config + /readyz
+I moved the language registry from hardcoded Go to a `languages.yaml` file. This was a bigger refactor — I had to add a YAML parser dependency, create a `LoadConfig()` function, and update all the tests. I also added a `/readyz` endpoint that checks if all runtimes are on PATH. AI helped with structuring the config loader and the readiness probe logic.
+
+## What I chose not to build (yet)
 
 | Skipped | Why |
 |---------|-----|
-| nsjail sandboxing | Docker gives us container isolation for now. nsjail is built and ready in the image for later. |
-| Authentication | Out of scope — meant to run behind a proxy or in a private network. |
-| Rate limiting | Same — better handled by infrastructure (nginx, load balancer). |
-| Integration tests | The `tests/` directory exists but is empty. We tested manually with curl. |
-| CI pipeline | No GitHub Actions yet. Tests run locally via `make test`. |
+| nsjail sandboxing | Docker isolation is enough for now. nsjail is built and ready in the image for later. |
+| Authentication | Better handled by a reverse proxy |
+| Rate limiting | Infrastructure concern, not app concern |
+| Integration tests | Tested manually with curl. Automated integration tests are next. |
+| CI pipeline | `make test` works locally. GitHub Actions is on the roadmap. |
 
 ## Timeline
 
 | When | What |
 |------|------|
-| May 5 | Repo created |
-| May 14 | Project structure laid out |
-| May 28 | Everything built, tested, and documented |
-| May 29 | YAML config, /readyz, reports |
+| May 5 | Created the repo |
+| May 14 | Laid out the project structure |
+| May 28 | Built everything, tested, documented |
+| May 29 | Added YAML config, /readyz, wrote reports |

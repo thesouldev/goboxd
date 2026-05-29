@@ -1,21 +1,21 @@
 # Testing Report
 
-## What we asked for
+## What I needed
 
-Unit tests that verify the service works.
+Unit tests that prove the service actually works.
 
-## What we got
+## What I wrote
 
 17 test functions covering the executor, handlers, config loading, and readiness probe. All passing.
 
-## Test results
+## Results
 
 ```
 PASS  executor    (2.2s)  — 13 tests
 PASS  handlers    (0.03s) — 4 tests (10 subtests)
 ```
 
-## What we tested
+## What I tested
 
 ### Executor tests (13)
 
@@ -50,23 +50,23 @@ PASS  handlers    (0.03s) — 4 tests (10 subtests)
 | HealthHandler | → 200 with body "OK" |
 | ReadyHandler | → 200 with JSON listing runtimes |
 
-## What we did
+## What I did
 
-- **Tests skip gracefully** — if `gcc` isn't installed, the C test skips instead of failing.
-- **Config tests** — we test that bad YAML, missing files, and empty configs all fail with clear errors.
-- **Table-driven subtests** — handler tests use Go's `t.Run()` so they're easy to extend.
+- **Made tests skip gracefully** — if `gcc` isn't installed, the C test skips instead of failing. This way the test suite works both inside Docker (all runtimes) and on a bare machine.
+- **Tested config edge cases** — bad YAML, missing files, empty configs all fail with clear errors.
+- **Used table-driven subtests** — the handler tests use `t.Run()` so adding a new test case is just adding a row. AI suggested this pattern and I liked how clean it made the code.
 
-## What we didn't do
+## What I didn't test
 
-- **No integration tests** — we don't spin up the real Docker container and hit it. Smoke tests were manual (curl).
-- **No Node/C++/Java unit tests** — covered by smoke tests, same executor path as Python/C.
-- **No load testing** — we don't know how it handles 100 concurrent requests.
-- **No mocked executor in handler tests** — the "valid request" handler test actually runs Python.
+- **No integration tests** — I tested the real endpoints manually with curl, but there's no automated test that spins up the Docker container.
+- **No Node/C++/Java unit tests** — they use the same executor path as Python/C, so I covered them with smoke tests.
+- **No load testing** — don't know how it handles concurrent requests yet.
+- **Handler tests call real runtimes** — the "valid request" test actually runs Python. Should use a mock. I'll fix that later.
 
 ## How to run
 
 ```sh
-make test              # all tests (in Docker, all runtimes available)
-go test ./...          # on your machine (some tests may skip)
-go test -v ./...       # verbose output
+make test              # all tests (in Docker)
+go test ./...          # on your machine (some may skip)
+go test -v ./...       # verbose
 ```

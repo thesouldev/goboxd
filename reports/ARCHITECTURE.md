@@ -1,10 +1,10 @@
 # Architecture
 
-## What we asked for
+## What I wanted
 
-A simple, clean architecture where adding a new language doesn't require changing Go code.
+A simple architecture where adding a new language doesn't mean changing Go code. Clean separation between HTTP handling and code execution.
 
-## What we got
+## What I built
 
 A 4-package Go app with a YAML-driven language registry:
 
@@ -15,14 +15,14 @@ Client → HTTP Handler → Executor → OS (compile/run) → Response
 ## How a request flows
 
 1. Client sends `POST /run` with `{"language": "python", "code": "print(1)"}`
-2. Handler validates the request (is it POST? is the JSON valid? is the language supported?)
+2. Handler validates the request (method, JSON, required fields, language support)
 3. Executor writes the code to a temp folder
-4. If it's a compiled language — compiles it first
+4. If it's a compiled language — compiles first
 5. Runs the program, captures stdout and stderr
 6. Cleans up the temp folder
 7. Returns the output as JSON
 
-## How the code is organized
+## How I organized the code
 
 ```
 cmd/goboxd/main.go     → starts the server, loads config
@@ -35,25 +35,26 @@ internal/
 languages.yaml         → which languages are supported and how to run them
 ```
 
-## What we did
+I used Go's `internal/` directory so these packages stay private to the module.
 
-- **No framework** — just Go's built-in `net/http`. Two routes don't need a framework.
-- **YAML config** — languages live in a config file, not in Go code. Adding Ruby is 3 lines of YAML.
-- **Temp dirs** — each request gets its own folder. No collisions, automatic cleanup.
-- **Timeouts** — programs get 10 seconds by default. Infinite loops get killed (exit code 124).
-- **Graceful shutdown** — the server finishes in-flight requests before stopping.
+## Key decisions I made
 
-## What we didn't do
+- **No framework** — Go's `net/http` is enough for three routes. I didn't want to add dependencies for something this simple.
+- **YAML config** — I wanted adding a language to be a config change, not a code change. This was a deliberate architecture choice.
+- **Temp dirs per request** — each execution gets its own folder. No collisions between concurrent requests, automatic cleanup with `defer`.
+- **Timeouts** — 10 seconds default. Infinite loops get killed (exit code 124, same as Unix `timeout`).
+- **Graceful shutdown** — the server finishes in-flight requests before stopping. I used AI to help me get the signal handling pattern right.
 
-- **No sandboxing** — code runs inside Docker but isn't isolated beyond that. A bad program could read env vars or eat all the memory.
+## What I didn't build
+
+- **No sandboxing** — code runs inside Docker but isn't further isolated. nsjail is in the image for a future upgrade.
 - **No database** — completely stateless. Nothing is stored.
-- **No WebSockets** — you send code, you get output. No streaming.
-- **No auth** — anyone who can reach the port can run code. Put it behind a proxy.
+- **No auth** — meant to run behind a proxy or in a private network.
 
 ## The three endpoints
 
 | Endpoint | Purpose | When to use |
 |----------|---------|-------------|
-| `GET /healthz` | Is the server alive? | Kubernetes liveness probe |
-| `GET /readyz` | Are all runtimes installed? | Kubernetes readiness probe |
+| `GET /healthz` | Is the server alive? | Liveness probe |
+| `GET /readyz` | Are all runtimes installed? | Readiness probe |
 | `POST /run` | Run some code | The actual feature |

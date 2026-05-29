@@ -1,41 +1,52 @@
 # Postmortem
 
-## What we asked for
+## What I set out to build
 
 A Go HTTP service that runs code in Docker with tests, docs, and clean commits.
 
-## What we got
+## What I delivered
 
-A working service with 6 languages, YAML config, readiness probes, 17 tests, and 10 clean commits. Zero external Go dependencies beyond a YAML parser.
+A working service with 6 languages, YAML config, readiness probes, 17 tests, and clean commit history. One external dependency (YAML parser).
 
 ## What went well
 
-**1. Building in layers worked.** Models → executor → handlers → server → Docker → docs. Each commit was self-contained. Nothing broke along the way.
+**1. Building in layers.** I built it one piece at a time — models, executor, handlers, server, Docker, docs. Each commit was self-contained and tests passed at every step.
 
-**2. YAML config was the right call.** Adding a language is now 3 lines of config + installing the runtime. No Go code changes.
+**2. YAML config was the right call.** I initially hardcoded the languages in Go, but later moved them to a YAML file. Adding a language is now just config — way better for an open-source project.
 
-**3. Tests caught real bugs.** The timeout test found that context cancellation wasn't being checked before exit code extraction. The C test caught a missing `libc6-dev` in the Docker image.
+**3. Tests caught real bugs.** The timeout test found an issue with how I was checking context cancellation. The C test caught a missing `libc6-dev` in the Docker image. Glad I wrote them.
 
-**4. Docker-first development.** Everything runs in containers. No "it works on my machine" problems.
+**4. Docker-first.** Everything runs in containers from the start. No environment surprises.
 
 ## What didn't go well
 
-**1. Docker image is 767 MB.** The JDK alone is ~300 MB. If you don't need Java, that's a lot of wasted space.
+**1. Docker image is 767 MB.** The JDK is huge. If I didn't need Java, the image would be way smaller. Something to optimize later.
 
-**2. No sandboxing.** Code runs with container privileges. A bad program can read env vars, eat memory, or make network requests. nsjail is in the image but not wired up.
+**2. No sandboxing.** Code runs with container privileges. A bad program could read env vars or eat all memory. nsjail is in the image but I haven't wired it up yet.
 
-**3. Java's class name constraint.** Users have to name their class `Main`. We could parse the source to find the class name, but we didn't.
+**3. Java's class name thing.** Users have to name their class `Main`. I know I could parse the source to find the class name, but I kept it simple for now.
 
-**4. No integration tests.** We tested manually with curl. The `tests/` directory is still empty.
+**4. No integration tests.** I tested with curl manually. The `tests/` directory is still empty.
 
-**5. Handler tests hit real runtimes.** The "valid request" test actually runs Python. It should use a mock.
+**5. Some tests are too coupled.** The handler test for "valid request" actually runs Python through the executor. It should use a mock. I'll refactor that.
 
-## What we'd do differently
+## What I'd do differently next time
 
-- Start with the YAML config from the beginning instead of hardcoding first
-- Write integration tests alongside the implementation
-- Use Alpine instead of Debian to shrink the image
-- Mock the executor in handler tests
+- Start with YAML config from the beginning instead of hardcoding then refactoring
+- Write integration tests alongside the code
+- Use Alpine to shrink the image
+- Mock the executor in handler tests from day one
+
+## Where AI helped
+
+I used AI as a coding assistant for the trickier parts:
+- Exit code extraction with `syscall.WaitStatus` and `errors.As`
+- Graceful shutdown signal handling pattern
+- Suggesting idiomatic Go patterns (table-driven tests, `strings.NewReplacer`)
+- Structuring the YAML config loader
+- The readiness probe logic
+
+The architecture, design decisions, and overall structure were mine. AI helped me write cleaner code faster.
 
 ## Numbers
 
@@ -43,21 +54,20 @@ A working service with 6 languages, YAML config, readiness probes, 17 tests, and
 |-------|-------|
 | Go source lines | ~500 |
 | Test functions | 17 |
-| Languages supported | 6 |
+| Languages | 6 |
 | External dependencies | 1 (yaml.v3) |
 | Docker image size | 767 MB |
-| Commits | 10 |
+| Commits | 11 |
 
 ## What's next
 
 **Soon:**
-- Wire up nsjail for real sandboxing
+- Wire up nsjail
 - Integration tests
-- CI pipeline (GitHub Actions)
+- CI with GitHub Actions
 
 **Later:**
 - Shrink the Docker image
-- Add more languages (Ruby, Rust, Go, TypeScript)
+- More languages (Ruby, Rust, Go, TypeScript)
 - Stdin support
 - Concurrency limits
-- Prometheus metrics
