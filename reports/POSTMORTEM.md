@@ -1,88 +1,63 @@
 # Postmortem
 
-> A retrospective on building goboxd — what worked, what didn't, and what's next.
+## What we asked for
 
-## Summary
+A Go HTTP service that runs code in Docker with tests, docs, and clean commits.
 
-goboxd was built in a single session on May 28, 2026 — from a bare scaffold to a working code execution service with 6 languages, 12 test functions, and Docker support in 8 commits.
+## What we got
 
-**Outcome:** All goals met. The service builds, runs, passes all tests, and handles both interpreted and compiled languages.
+A working service with 6 languages, YAML config, readiness probes, 17 tests, and 10 clean commits. Zero external Go dependencies beyond a YAML parser.
 
-## What Went Well
+## What went well
 
-### 1. Scaffold-first approach
-The project structure was set up two weeks before any logic. Zero time wasted on "where does this go?"
+**1. Building in layers worked.** Models → executor → handlers → server → Docker → docs. Each commit was self-contained. Nothing broke along the way.
 
-### 2. Atomic commits
-Each commit added exactly one capability. The history reads like a changelog:
-```
-models → executor → handlers → server → docker → docs → cleanup
-```
+**2. YAML config was the right call.** Adding a language is now 3 lines of config + installing the runtime. No Go code changes.
 
-### 3. Dead-simple language registry
-Adding a language is 3 lines of Go — no plugins, no config files, no interfaces.
+**3. Tests caught real bugs.** The timeout test found that context cancellation wasn't being checked before exit code extraction. The C test caught a missing `libc6-dev` in the Docker image.
 
-### 4. Tests caught real bugs
-The timeout test validated context cancellation. The C test caught a subtle exit-code extraction bug in the first draft.
+**4. Docker-first development.** Everything runs in containers. No "it works on my machine" problems.
 
-### 5. Docker-first development
-Every test, lint, and build runs inside Docker. No "works on my machine" issues.
+## What didn't go well
 
-## What Didn't Go Well
+**1. Docker image is 767 MB.** The JDK alone is ~300 MB. If you don't need Java, that's a lot of wasted space.
 
-### 1. Docker image is too large (767 MB)
-The JDK alone is ~300 MB. Fix: Alpine base, per-language images, or more aggressive multi-stage builds.
+**2. No sandboxing.** Code runs with container privileges. A bad program can read env vars, eat memory, or make network requests. nsjail is in the image but not wired up.
 
-### 2. No sandboxing yet
-nsjail is built and in the image but not wired up. Code runs with container privileges — acceptable behind a firewall, not for public internet.
+**3. Java's class name constraint.** Users have to name their class `Main`. We could parse the source to find the class name, but we didn't.
 
-### 3. Java's `Main` class constraint
-Users must name their class `Main`. A smarter approach would parse the source for the class name and rename the file.
+**4. No integration tests.** We tested manually with curl. The `tests/` directory is still empty.
 
-### 4. No integration tests
-The `tests/` directory is empty. All testing is unit-level. Smoke tests were done manually via `curl`.
+**5. Handler tests hit real runtimes.** The "valid request" test actually runs Python. It should use a mock.
 
-### 5. Handler tests call the real executor
-The "valid request" handler test actually runs Python. Should use a mock executor instead.
+## What we'd do differently
 
-## Tradeoffs
+- Start with the YAML config from the beginning instead of hardcoding first
+- Write integration tests alongside the implementation
+- Use Alpine instead of Debian to shrink the image
+- Mock the executor in handler tests
 
-| Decision | Upside | Downside |
-|----------|--------|----------|
-| `net/http` (no framework) | Zero dependencies | Manual method checking |
-| Map-based registry | Simple, type-safe | Recompile to add languages |
-| `os/exec` (no nsjail) | Simple, works everywhere | No per-execution isolation |
-| Debian (not Alpine) | Reliable packages | Larger image |
-| Temp directories | Works for all languages | Disk I/O per request |
+## Numbers
 
-## Metrics
-
-| Metric | Value |
-|--------|-------|
-| Go source lines | 474 |
-| Test lines | 181 (38% of Go code) |
-| Test functions / cases | 12 / 16 |
-| External dependencies | 0 (stdlib only) |
+| Thing | Count |
+|-------|-------|
+| Go source lines | ~500 |
+| Test functions | 17 |
+| Languages supported | 6 |
+| External dependencies | 1 (yaml.v3) |
 | Docker image size | 767 MB |
-| Supported languages | 6 (3 interpreted, 3 compiled) |
+| Commits | 10 |
 
-## Future Work
+## What's next
 
-**Short term:**
-- Wire up nsjail for per-execution sandboxing
-- Integration tests (spin up container, hit real endpoints)
+**Soon:**
+- Wire up nsjail for real sandboxing
+- Integration tests
 - CI pipeline (GitHub Actions)
 
-**Medium term:**
-- Reduce image size (Alpine, per-language images)
-- Add languages (Ruby, Rust, Go, TypeScript)
-- Stdin support, concurrency limits, Prometheus metrics
-
-**Long term:**
-- WebSocket streaming of stdout/stderr
-- Multi-file support
-- Resource usage reporting (memory, CPU time)
-
-## Conclusion
-
-goboxd does what it set out to do: take code over HTTP, run it in Docker, return the output. 474 lines of Go, zero dependencies, easy to extend. The biggest gap is sandboxing — nsjail is ready in the image, just needs wiring. That's the clear next step.
+**Later:**
+- Shrink the Docker image
+- Add more languages (Ruby, Rust, Go, TypeScript)
+- Stdin support
+- Concurrency limits
+- Prometheus metrics

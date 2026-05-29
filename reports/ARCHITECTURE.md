@@ -1,125 +1,59 @@
 # Architecture
 
-> How goboxd is put together and why.
+## What we asked for
 
-## High-Level Flow
+A simple, clean architecture where adding a new language doesn't require changing Go code.
 
-```
-Client                 Server                      Executor
-  │                      │                            │
-  │  POST /run           │                            │
-  │  {language, code}    │                            │
-  │─────────────────────>│                            │
-  │                      │  validate request          │
-  │                      │  (method, JSON, fields)    │
-  │                      │                            │
-  │                      │  Execute(ctx, lang, code)  │
-  │                      │───────────────────────────>│
-  │                      │                            │  mkdir temp dir
-  │                      │                            │  write source file
-  │                      │                            │  compile (if needed)
-  │                      │                            │  run program
-  │                      │                            │  capture stdout/stderr
-  │                      │                            │  cleanup temp dir
-  │                      │  {stdout, stderr, exit}    │
-  │                      │<───────────────────────────│
-  │  200 + JSON body     │                            │
-  │<─────────────────────│                            │
-```
+## What we got
 
-## Package Layout
+A 4-package Go app with a YAML-driven language registry:
 
 ```
-github.com/thesouldev/goboxd
-├── cmd/goboxd/           → main() — wires everything together
-└── internal/
-    ├── models/           → data types (RunRequest, RunResponse)
-    ├── handlers/         → HTTP layer (validation, routing)
-    └── executor/         → business logic (compile, run, cleanup)
+Client → HTTP Handler → Executor → OS (compile/run) → Response
 ```
 
-### Why `internal/`
+## How a request flows
 
-Go's `internal/` convention makes these packages private to the module. External code can't import them, which means we can change them freely without worrying about breaking anyone.
+1. Client sends `POST /run` with `{"language": "python", "code": "print(1)"}`
+2. Handler validates the request (is it POST? is the JSON valid? is the language supported?)
+3. Executor writes the code to a temp folder
+4. If it's a compiled language — compiles it first
+5. Runs the program, captures stdout and stderr
+6. Cleans up the temp folder
+7. Returns the output as JSON
 
-### Dependency Direction
+## How the code is organized
 
 ```
-main → handlers → executor
-                → models
-       handlers → models
+cmd/goboxd/main.go     → starts the server, loads config
+internal/
+  models/run.go        → RunRequest and RunResponse structs
+  handlers/health.go   → GET /healthz (is the process alive?)
+  handlers/ready.go    → GET /readyz (are all runtimes installed?)
+  handlers/run.go      → POST /run (execute code)
+  executor/executor.go → the actual code runner
+languages.yaml         → which languages are supported and how to run them
 ```
 
-`models` depends on nothing. `executor` depends on `models`. `handlers` depends on both. `main` ties them together. No circular dependencies, no god packages.
+## What we did
 
-## Key Design Decisions
+- **No framework** — just Go's built-in `net/http`. Two routes don't need a framework.
+- **YAML config** — languages live in a config file, not in Go code. Adding Ruby is 3 lines of YAML.
+- **Temp dirs** — each request gets its own folder. No collisions, automatic cleanup.
+- **Timeouts** — programs get 10 seconds by default. Infinite loops get killed (exit code 124).
+- **Graceful shutdown** — the server finishes in-flight requests before stopping.
 
-### 1. No framework — just `net/http`
+## What we didn't do
 
-Go's standard library HTTP server is production-grade. Adding a router framework (chi, gin, gorilla) would add a dependency for two routes. Not worth it at this scale. If the API grows, switching to `chi` or similar is a 10-minute change.
+- **No sandboxing** — code runs inside Docker but isn't isolated beyond that. A bad program could read env vars or eat all the memory.
+- **No database** — completely stateless. Nothing is stored.
+- **No WebSockets** — you send code, you get output. No streaming.
+- **No auth** — anyone who can reach the port can run code. Put it behind a proxy.
 
-### 2. Language registry as a map
+## The three endpoints
 
-```go
-var languages = map[string]langConfig{
-    "python": {Extension: ".py", Run: []string{"python3", "{file}"}},
-    "c":      {Extension: ".c",  Compile: []string{"gcc", ...}, Run: []string{"{out}"}},
-    ...
-}
-```
-
-Adding a language is a 3-line change. No interfaces, no plugins, no YAML files. The registry is a simple map with command templates. The `{file}`, `{out}`, and `{dir}` placeholders get replaced at runtime.
-
-**Why not YAML/JSON config files?** For 6 languages, code is simpler, type-safe, and easier to test. If this grows to 20+ languages, a config file might make sense.
-
-### 3. Temp directories per request
-
-Each `Execute()` call creates its own temp directory, writes the source file there, compiles (if needed), runs, and cleans up with `defer os.RemoveAll()`. This means:
-- No file collisions between concurrent requests
-- No leftover files if the process crashes (OS cleans `/tmp` eventually)
-- Java's `Main.java` filename requirement works without conflicts
-
-### 4. Timeouts at two levels
-
-- **Context timeout** (10s default) — kills the user's program if it runs too long
-- **HTTP server timeouts** (read: 15s, write: 30s, idle: 60s) — prevents slow clients from hogging connections
-
-The context timeout is the one users will hit. Exit code `124` (same convention as the `timeout` command) signals that the program was killed.
-
-### 5. No sandboxing (yet)
-
-The Dockerfile builds [nsjail](https://github.com/google/nsjail) and copies it into the runtime image, but we're not using it yet. Right now, code runs with plain `os/exec` inside the Docker container.
-
-**Why defer it?** Getting the core logic right first matters more than sandboxing. Docker already provides container-level isolation (namespaces, cgroups). Nsjail will add per-execution isolation (separate PID/network/mount namespaces, memory limits) in a future release.
-
-### 6. Graceful shutdown
-
-```go
-signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-<-quit
-srv.Shutdown(ctx)
-```
-
-When the server gets SIGINT or SIGTERM, it stops accepting new connections and gives in-flight requests 10 seconds to complete. This matters for Docker/Kubernetes — containers get SIGTERM before being killed.
-
-## Error Handling Strategy
-
-Errors are split into two categories:
-
-| Type | Example | How it's returned |
-|------|---------|-------------------|
-| **User errors** | Missing `language`, bad JSON, unsupported language | HTTP 400 + error in JSON body |
-| **Execution errors** | Syntax error, runtime crash, timeout | HTTP 200 + non-zero `exit_code` + `stderr` |
-| **Service errors** | Can't create temp dir, can't write file | HTTP 200 + `error` field set |
-
-The key distinction: user input validation errors return 400. Code execution failures return 200 with the actual compiler/runtime output — because the *service* worked correctly, the *user's code* just failed.
-
-## What's Not Here (and Why)
-
-| Feature | Why it's absent |
-|---------|-----------------|
-| Authentication | Out of scope for v1 — meant to run in a trusted network or behind a reverse proxy |
-| Rate limiting | Same — handled by infrastructure (nginx, cloud load balancer) |
-| Persistent storage | Stateless by design — no database, no filesystem state |
-| WebSocket/streaming | Not needed for short-lived code execution |
-| Metrics/tracing | Future work — would add Prometheus metrics and OpenTelemetry spans |
+| Endpoint | Purpose | When to use |
+|----------|---------|-------------|
+| `GET /healthz` | Is the server alive? | Kubernetes liveness probe |
+| `GET /readyz` | Are all runtimes installed? | Kubernetes readiness probe |
+| `POST /run` | Run some code | The actual feature |
