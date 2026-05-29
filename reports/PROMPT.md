@@ -1,84 +1,53 @@
-# Prompt
+# Prompts I Used
 
-> The original ask and how I turned it into what I built.
+These are the things I asked AI to help me with while building goboxd. Everything else — the architecture, project structure, testing strategy, Docker setup, docs — I did myself.
 
-## The original ask
+---
 
-```
-A Go HTTP service that builds and runs in Docker
-/healthz returns 200
-POST /run runs two languages end-to-end: one interpreted (Python, Bash, or Node)
-  and one compiled (C, C++, or Java)
-Unit tests, a readable README, and a clean commit history
-```
+### Getting the exit code from a killed process
 
-## What I delivered
+I knew I needed to extract the actual exit code when a subprocess fails, but Go's `exec.Run()` just gives you an `error`. I asked:
 
-| Asked for | What I built |
-|-----------|-------------|
-| Go HTTP service | ✅ Built with Go's standard library, no frameworks |
-| Builds and runs in Docker | ✅ Multi-stage Dockerfile, `make build && make run` |
-| `/healthz` returns 200 | ✅ Simple liveness probe |
-| One interpreted language | ✅ Went with three — Python, Bash, Node.js |
-| One compiled language | ✅ Went with three — C, C++, Java |
-| Unit tests | ✅ 17 test functions, all passing |
-| Readable README | ✅ With curl examples, API docs, language table |
-| Clean commit history | ✅ 11 commits, conventional commit format |
+> "How do I get the real exit code from a failed exec.Command in Go? I need to handle both normal failures and timeouts differently."
 
-## What I added beyond the ask
+Got back the `errors.As` + `syscall.WaitStatus` pattern. Used exit code 124 for timeouts (same as the Unix `timeout` command).
 
-| Extra | Why I added it |
-|-------|---------------|
-| `/readyz` endpoint | I wanted a proper readiness probe that checks if runtimes are actually installed |
-| `languages.yaml` config | So I can add languages without recompiling — better for open source |
-| `CONTRIBUTING.md` | Makes it easier for others to contribute |
-| `--config` and `--addr` flags | Makes the server configurable without changing code |
-| Graceful shutdown | So Docker can stop the container cleanly |
-| Reports directory | To document how and why I built things the way I did |
+---
 
-## What I chose not to build
+### Graceful shutdown
 
-| Skipped | My reasoning |
-|---------|-------------|
-| nsjail sandboxing | Docker isolation is enough for v1. nsjail is ready in the image for when I need it. |
-| Authentication | Should be handled by a reverse proxy, not baked into the app |
-| Rate limiting | Infrastructure problem, not an app problem |
-| Integration tests | I tested manually with curl. Automated integration tests are next on my list. |
-| CI/CD | `make test` works locally. GitHub Actions is on the roadmap. |
+I had the basic server running but it would just die on Ctrl+C. I needed it to finish in-flight requests first for Docker. I asked:
 
-## How I built it
+> "What's the cleanest way to do graceful shutdown in a Go HTTP server? I need it to handle SIGINT and SIGTERM."
 
-I built it in layers, one commit at a time:
+Got the `signal.Notify` + `srv.Shutdown(ctx)` pattern with a 10-second drain timeout.
 
-```
-1. Data types (RunRequest, RunResponse)
-2. Executor (compile + run code, capture output)
-3. HTTP handler (validate input, call executor, return JSON)
-4. Server (wire routes, graceful shutdown)
-5. Docker (install language runtimes)
-6. Documentation (README, API examples)
-7. Cleanup (simpler code, table-driven tests)
-8. YAML config + /readyz (extensible architecture)
-```
+---
 
-Each commit is self-contained. Tests pass at every point in the history.
+### Structuring the YAML config loader
 
-## Where I used AI
+I decided to move languages from hardcoded Go to a YAML file. I had the YAML structure figured out but needed help with the loader:
 
-I used AI as a pair programmer for the complex parts:
-- The `syscall.WaitStatus` exit code extraction
-- Graceful shutdown signal handling
-- Idiomatic Go patterns I wasn't sure about
-- Structuring the YAML config loader and readiness probe
+> "I have a languages.yaml with compile/run commands. Help me write a LoadConfig function that validates the YAML — check for missing fields, empty languages, bad YAML — and returns clear errors."
 
-Everything else — architecture, design decisions, project structure, testing strategy — was my own work.
+---
 
-## Key decisions
+### Readiness probe logic
 
-| Decision | Why |
-|----------|-----|
-| YAML config for languages | Adding Ruby = 3 lines of YAML + install in Dockerfile |
-| Standard library only | No web framework needed for 3 routes |
-| Temp directories per request | Isolated execution, automatic cleanup |
-| 10-second default timeout | Infinite loops get killed. Exit code 124. |
-| Docker-first | Works the same everywhere, no setup needed |
+I wanted `/readyz` to actually check if all the runtimes are installed, not just return 200. I asked:
+
+> "I need a readiness endpoint that checks if every language's compiler/interpreter is on PATH and returns per-language status as JSON. 200 if all ready, 503 if any missing."
+
+---
+
+### Table-driven test pattern
+
+My handler tests were repetitive — same setup, different inputs. I asked:
+
+> "How do I convert these handler tests to table-driven subtests in Go?"
+
+Way cleaner. Adding a new test case is now just adding a row to the table.
+
+---
+
+That's it. Five prompts total. The rest — deciding on the package layout, choosing which languages to support, writing the Dockerfile, the executor logic, the handler validation, the README, the reports — was all me.
