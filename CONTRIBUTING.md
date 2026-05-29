@@ -20,10 +20,18 @@ Everything runs inside Docker, so you don't need to install any language runtime
 
 ## Adding a Language
 
-1. Add an entry to the `languages` map in `internal/executor/executor.go`
+1. Add an entry to `languages.yaml` (no Go code changes needed!)
 2. Add the runtime to the `Dockerfile` (both the `builder` and `runtime` stages)
 3. Write a test in `internal/executor/executor_test.go`
 4. Update the supported languages table in `README.md`
+
+Example — adding Ruby to `languages.yaml`:
+
+```yaml
+  ruby:
+    extension: ".rb"
+    run: ["ruby", "{file}"]
+```
 
 ## Pull Requests
 

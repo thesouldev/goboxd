@@ -1,0 +1,45 @@
+# goboxd language configuration
+#
+# To add a language:
+#   1. Add an entry below
+#   2. Install the runtime in the Dockerfile (both builder and runtime stages)
+#   3. Rebuild: make build
+#
+# Placeholders in compile/run commands:
+#   {file}  → path to the source file
+#   {out}   → path to the compiled binary
+#   {dir}   → path to the temp directory
+
+languages:
+
+  # --- Interpreted ---
+
+  python:
+    extension: ".py"
+    run: ["python3", "{file}"]
+
+  bash:
+    extension: ".sh"
+    run: ["bash", "{file}"]
+
+  node:
+    extension: ".js"
+    run: ["node", "{file}"]
+
+  # --- Compiled ---
+
+  c:
+    extension: ".c"
+    compile: ["gcc", "-o", "{out}", "{file}"]
+    run: ["{out}"]
+
+  cpp:
+    extension: ".cpp"
+    compile: ["g++", "-o", "{out}", "{file}"]
+    run: ["{out}"]
+
+  java:
+    extension: ".java"
+    filename: "Main.java"
+    compile: ["javac", "{file}"]
+    run: ["java", "-cp", "{dir}", "Main"]

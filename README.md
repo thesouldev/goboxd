@@ -67,7 +67,25 @@ curl -s -X POST localhost:8080/run \
 
 ### `GET /healthz`
 
-Returns `200 OK`. Use it for health checks.
+Liveness probe. Returns `200 OK` if the process is alive.
+
+### `GET /readyz`
+
+Readiness probe. Returns `200` with a JSON body listing every language and whether its runtime is available. Returns `503` if any runtime is missing.
+
+```sh
+curl -s localhost:8080/readyz | jq .
+```
+
+```json
+{
+  "ready": true,
+  "runtimes": [
+    { "language": "python", "ready": true, "runtime": "python3" },
+    { "language": "c", "ready": true, "runtime": "gcc" }
+  ]
+}
+```
 
 ### `POST /run`
 
@@ -108,6 +126,8 @@ Send code, get output.
 
 ## Supported Languages
 
+Languages are defined in [`languages.yaml`](languages.yaml) — no recompile needed to add one.
+
 | Language | Key      | How it runs |
 |----------|----------|-------------|
 | Python   | `python` | `python3`   |
@@ -117,14 +137,17 @@ Send code, get output.
 | C++      | `cpp`    | `g++` → run binary |
 | Java     | `java`   | `javac` → `java` (class must be named `Main`) |
 
+To add a language, edit `languages.yaml`, install the runtime in the `Dockerfile`, and rebuild.
+
 ## Project Layout
 
 ```
-cmd/goboxd/        → entry point
+cmd/goboxd/        → entry point + server config
 internal/
-  executor/        → compiles and runs code
-  handlers/        → HTTP handlers
+  executor/        → loads languages.yaml, compiles and runs code
+  handlers/        → HTTP handlers (/healthz, /readyz, /run)
   models/          → request/response types
+languages.yaml     → language registry (edit this to add languages)
 tests/             → integration tests
 Dockerfile         → multi-stage build
 docker-compose.yml → local dev setup
