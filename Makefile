@@ -1,4 +1,4 @@
-.PHONY: build run test integration lint
+.PHONY: build run test integration load lint
 
 COMPOSE ?= docker compose
 TOOLS   := $(COMPOSE) --profile tools run --rm tools
@@ -17,3 +17,8 @@ integration:
 
 lint:
 	$(TOOLS) golangci-lint run ./...
+
+load:
+	$(TOOLS) bash scripts/load_test.sh
+
+.DEFAULT_GOAL := build

@@ -8,6 +8,13 @@ services:
     ports:
       - "8080:8080"
     privileged: true
+    environment:
+      - GOBOXD_PORT=8080
+      - GOBOXD_LOG_FORMAT=json
+      - GOBOXD_MAX_CONCURRENT_JOBS=4
+      - GOBOXD_NSJAIL_PATH=/usr/local/bin/nsjail
+      - GOBOXD_JAIL_DIR=/tmp/goboxd-jails
+      - GOBOXD_LANGUAGES_FILE=/etc/goboxd/languages.yaml
 
   tools:
     build:
@@ -19,3 +26,5 @@ services:
     working_dir: /src
     profiles: ["tools"]
     entrypoint: []
+    environment:
+      - GOBOXD_URL=http://goboxd:8080
