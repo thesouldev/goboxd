@@ -1,19 +1,20 @@
-.PHONY: build run test integration lint
-
-COMPOSE ?= docker compose
-TOOLS   := $(COMPOSE) --profile tools run --rm tools
-
 build:
-	$(COMPOSE) build goboxd
+	go build -o bin/server ./cmd/server
 
 run:
-	$(COMPOSE) up goboxd
+	go run ./cmd/server
 
 test:
-	$(TOOLS) go test ./...
-
-integration:
-	$(TOOLS) go test -tags=integration ./tests/...
+	go test ./...
 
 lint:
-	$(TOOLS) golangci-lint run ./...
+	go vet ./...
+
+build-sandbox:
+	docker build -t goboxd-sandbox -f docker/sandbox.Dockerfile .
+
+docker-up:
+	docker compose up --build
+
+benchmark:
+	powershell -File ./scripts/benchmark.ps1 -Concurrency 25 -Language py3

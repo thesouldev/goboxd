@@ -1,21 +1,42 @@
+version: "3.9"
+
 services:
   goboxd:
     build:
       context: .
-      target: runtime
-    image: goboxd:dev
+      dockerfile: Dockerfile
+
     container_name: goboxd
+
     ports:
       - "8080:8080"
-    privileged: true
 
-  tools:
-    build:
-      context: .
-      target: builder
-    image: goboxd-tools:dev
+    environment:
+      - GIN_MODE=release
+      - GOBOXD_WORKSPACE=/var/lib/goboxd
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
     volumes:
-      - .:/src
-    working_dir: /src
-    profiles: ["tools"]
-    entrypoint: []
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/goboxd:/var/lib/goboxd
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+        reservations:
+          cpus: "0.5"
+          memory: 512M
