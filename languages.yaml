@@ -5,17 +5,12 @@ languages:
     run:
       cmd: /usr/bin/python3
       args: ["{{source}}"]
-      limits:
-        wall_time_s: 9
-        memory_kb: 102400
-        max_processes: 100
-      flag_allowlist: ["-u", "-O"]
+      limits: { wall_time_s: 9, memory_kb: 102400, max_processes: 100 }
 
   - id: cpp
     name: C++
     source_filename: solution.cpp
     artifact: solution
-    version_probe: /usr/bin/g++ --version
     build:
       cmd: /usr/bin/g++
       args: ["{{flags}}", "-o", "{{artifact}}", "{{source}}"]
@@ -24,4 +19,16 @@ languages:
     run:
       cmd: ./{{artifact}}
       limits: { wall_time_s: 3, memory_kb: 524288, max_processes: 64 }
-      flag_allowlist: ["--help"]
+
+  - id: java
+    name: Java
+    source_filename_strategy: from_request
+    artifact_filename_strategy: from_request
+    build:
+      cmd: /usr/bin/javac
+      args: ["{{flags}}", "{{source}}"]
+      limits: { wall_time_s: 6, memory_kb: 102400, max_processes: 100 }
+    run:
+      cmd: /usr/bin/java
+      args: ["{{artifact}}"]
+      limits: { wall_time_s: 6, memory_kb: 102400, max_processes: 100 }

@@ -1,12 +1,16 @@
 package main
 
 import (
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"time"
 
+	"github.com/thesouldev/goboxd/internal/config"
 	"github.com/thesouldev/goboxd/internal/logger"
+	"github.com/thesouldev/goboxd/internal/parser"
+	"github.com/thesouldev/goboxd/internal/runner"
 )
 
 func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +25,36 @@ func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
 
 func runHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
-		slog.Debug("new_request", "path", r.URL.Path)
+
+		// TODO: global config var in internal/config/config.go
+		cfg, err := config.LoadConfig("languages.yaml")
+		if err != nil {
+			slog.Error("Couldn't load registry file")
+		}
+
+		// TODO: simplify reading request body without loading it into string
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "Error reading request body", http.StatusInternalServerError)
+			return
+		}
+
+		// Parse request flags, limits
+		req, err := parser.Parse(cfg, string(body))
+		if err != nil {
+			if err.Error() == "non-allowed flag in request" {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
+
+		// Run (build + tests)
+		result := runner.Run(req)
+		if result != nil {
+			slog.Error("hello")
+		}
+
+		// Return result
 	}
 }
 

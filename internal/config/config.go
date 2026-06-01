@@ -30,7 +30,7 @@ type StepConfig struct {
 
 type Limits struct {
 	WallTimeS    int `yaml:"wall_time_s"`
-	MemoryKB     int `yaml:"memory_kb"`
+	MemoryKb     int `yaml:"memory_kb"`
 	MaxProcesses int `yaml:"max_processes"`
 }
 
