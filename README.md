@@ -1,5 +1,3 @@
-<div align="center">
-
 # goboxd
 
 **A Go HTTP service for executing untrusted code in isolated sandboxes.**
@@ -8,8 +6,6 @@
 [![Go](https://img.shields.io/badge/Go-1.23-00ADD8.svg?logo=go&logoColor=white)](https://go.dev)
 [![Docker](https://img.shields.io/badge/Docker-Required-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/thesouldev/goboxd/pulls)
-
-</div>
 
 ---
 
@@ -49,16 +45,7 @@ make run          # start the service on :8080
 make test         # run unit tests
 make integration  # run end to end tests
 make lint         # run static analysis
-```
-
-## Project structure
-
-```
-.
-├── cmd/goboxd/   binary entry point
-├── internal/     private application packages
-├── docs/         api, languages, security, benchmarks, architecture
-└── tests/        integration tests
+make load         # run a Dockerized k6 smoke load test
 ```
 
 ## Contributing
