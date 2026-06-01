@@ -1,0 +1,27 @@
+languages:
+  - id: py3
+    name: Python 3
+    source_filename: solution.py
+    run:
+      cmd: /usr/bin/python3
+      args: ["{{source}}"]
+      limits:
+        wall_time_s: 9
+        memory_kb: 102400
+        max_processes: 100
+      flag_allowlist: ["-u", "-O"]
+
+  - id: cpp
+    name: C++
+    source_filename: solution.cpp
+    artifact: solution
+    version_probe: /usr/bin/g++ --version
+    build:
+      cmd: /usr/bin/g++
+      args: ["{{flags}}", "-o", "{{artifact}}", "{{source}}"]
+      limits: { wall_time_s: 3, memory_kb: 1048576, max_processes: 100 }
+      flag_allowlist: ["-O0", "-O1", "-O2", "-O3", "-Wall", "-Wextra", "-std=*"]
+    run:
+      cmd: ./{{artifact}}
+      limits: { wall_time_s: 3, memory_kb: 524288, max_processes: 64 }
+      flag_allowlist: ["--help"]
