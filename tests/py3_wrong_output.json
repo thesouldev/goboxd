@@ -1,0 +1,20 @@
+{
+  "request": {
+    "language": "py3",
+    "source": "print(\"world\")",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "wrong_output",
+    "tests": [
+      {
+        "status": "wrong_output"
+      }
+    ]
+  }
+}

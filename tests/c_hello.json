@@ -1,0 +1,26 @@
+{
+  "request": {
+    "language": "c",
+    "source": "#include <stdio.h>\nint main() { printf(\"hello\\n\"); return 0; }",
+    "build": {
+      "flags": ["-O2"]
+    },
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "build": {
+      "status": "ok"
+    },
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}

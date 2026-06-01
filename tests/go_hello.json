@@ -1,0 +1,20 @@
+{
+  "request": {
+    "language": "go",
+    "source": "package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"hello\") }",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "request": {
+    "language": "bash",
+    "source": "echo hello",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}

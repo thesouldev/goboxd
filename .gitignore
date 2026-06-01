@@ -1,0 +1,5 @@
+goboxd
+*.exe
+*.test
+*.out
+/tmp/

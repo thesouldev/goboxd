@@ -1,0 +1,25 @@
+{
+  "request": {
+    "language": "java",
+    "source": "public class Main { public static void main(String[] args) { System.out.println(\"hello\"); } }",
+    "source_filename": "Main.java",
+    "artifact_filename": "Main",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "build": {
+      "status": "ok"
+    },
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}

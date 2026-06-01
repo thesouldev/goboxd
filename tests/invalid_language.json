@@ -1,0 +1,19 @@
+{
+  "request": {
+    "language": "fortran",
+    "source": "print *, 'hello'",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response_status": 400,
+  "expected_response": {
+    "error": {
+      "code": "unknown_language",
+      "message": "Unknown language: fortran"
+    }
+  }
+}

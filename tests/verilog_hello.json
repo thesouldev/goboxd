@@ -1,0 +1,23 @@
+{
+  "request": {
+    "language": "verilog",
+    "source": "module main;\n  initial begin\n    $display(\"hello\");\n    $finish;\n  end\nendmodule",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "build": {
+      "status": "ok"
+    },
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}

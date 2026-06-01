@@ -1,0 +1,23 @@
+{
+  "request": {
+    "language": "rust",
+    "source": "fn main() { println!(\"hello\"); }",
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "hello\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "build": {
+      "status": "ok"
+    },
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}

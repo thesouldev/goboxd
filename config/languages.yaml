@@ -1,0 +1,186 @@
+languages:
+  - id: py3
+    name: Python 3
+    source_filename: solution.py
+    run:
+      cmd: /usr/bin/python3
+      args: ["{{source}}"]
+      limits:
+        wall_time_s: 9
+        memory_kb: 102400
+        max_processes: 100
+
+  - id: bash
+    name: Bash
+    source_filename: solution.sh
+    run:
+      cmd: /bin/bash
+      args: ["{{source}}"]
+      limits:
+        wall_time_s: 9
+        memory_kb: 102400
+        max_processes: 100
+
+  - id: node
+    name: JavaScript (Node)
+    source_filename: solution.js
+    run:
+      cmd: /usr/bin/node
+      args: ["{{source}}"]
+      limits:
+        wall_time_s: 9
+        memory_kb: 102400
+        max_processes: 100
+
+  - id: cpp
+    name: C++
+    source_filename: solution.cpp
+    artifact: solution
+    build:
+      cmd: /usr/bin/g++
+      args: ["{{flags}}", "-o", "{{artifact}}", "{{source}}"]
+      limits:
+        wall_time_s: 30
+        memory_kb: 1048576
+        max_processes: 100
+      flag_allowlist:
+        - "-O0"
+        - "-O1"
+        - "-O2"
+        - "-O3"
+        - "-Wall"
+        - "-Wextra"
+        - "-std=*"
+    run:
+      cmd: "./{{artifact}}"
+      limits:
+        wall_time_s: 3
+        memory_kb: 524288
+        max_processes: 64
+
+  - id: c
+    name: C
+    source_filename: solution.c
+    artifact: solution
+    build:
+      cmd: /usr/bin/gcc
+      args: ["{{flags}}", "-o", "{{artifact}}", "{{source}}"]
+      limits:
+        wall_time_s: 30
+        memory_kb: 1048576
+        max_processes: 100
+      flag_allowlist:
+        - "-O0"
+        - "-O1"
+        - "-O2"
+        - "-O3"
+        - "-Wall"
+        - "-Wextra"
+        - "-std=*"
+    run:
+      cmd: "./{{artifact}}"
+      limits:
+        wall_time_s: 3
+        memory_kb: 524288
+        max_processes: 64
+
+  - id: java
+    name: Java
+    source_filename_strategy: from_request
+    artifact_filename_strategy: from_request
+    build:
+      cmd: /usr/bin/javac
+      args: ["{{flags}}", "{{source}}"]
+      limits:
+        wall_time_s: 30
+        memory_kb: 524288
+        max_processes: 100
+    run:
+      cmd: /usr/bin/java
+      args: ["{{artifact}}"]
+      limits:
+        wall_time_s: 6
+        memory_kb: 524288
+        max_processes: 100
+
+  - id: verilog
+    name: Verilog
+    source_filename: solution.v
+    artifact: solution
+    build:
+      cmd: /usr/bin/iverilog
+      args: ["-o", "{{artifact}}", "{{source}}"]
+      limits:
+        wall_time_s: 30
+        memory_kb: 524288
+        max_processes: 100
+    run:
+      cmd: /usr/bin/vvp
+      args: ["{{artifact}}"]
+      limits:
+        wall_time_s: 3
+        memory_kb: 262144
+        max_processes: 64
+
+  # Bonus languages
+  - id: rust
+    name: Rust
+    source_filename: solution.rs
+    artifact: solution
+    build:
+      cmd: /usr/bin/rustc
+      args: ["{{flags}}", "-o", "{{artifact}}", "{{source}}"]
+      limits:
+        wall_time_s: 60
+        memory_kb: 1048576
+        max_processes: 100
+      flag_allowlist:
+        - "-O"
+        - "--edition=*"
+    run:
+      cmd: "./{{artifact}}"
+      limits:
+        wall_time_s: 3
+        memory_kb: 524288
+        max_processes: 64
+
+  - id: go
+    name: Go
+    source_filename: solution.go
+    run:
+      cmd: /usr/local/go/bin/go
+      args: ["run", "{{source}}"]
+      limits:
+        wall_time_s: 15
+        memory_kb: 524288
+        max_processes: 100
+
+  - id: kotlin
+    name: Kotlin
+    source_filename: solution.kt
+    artifact: SolutionKt
+    build:
+      cmd: /usr/bin/kotlinc
+      args: ["{{source}}", "-include-runtime", "-d", "solution.jar"]
+      limits:
+        wall_time_s: 120
+        memory_kb: 1048576
+        max_processes: 200
+    run:
+      cmd: /usr/bin/java
+      args: ["-jar", "solution.jar"]
+      limits:
+        wall_time_s: 6
+        memory_kb: 524288
+        max_processes: 100
+
+  - id: ruby
+    name: Ruby
+    source_filename: solution.rb
+    run:
+      cmd: /usr/bin/ruby
+      args: ["{{source}}"]
+      limits:
+        wall_time_s: 9
+        memory_kb: 102400
+        max_processes: 100

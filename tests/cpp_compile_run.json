@@ -1,0 +1,26 @@
+{
+  "request": {
+    "language": "cpp",
+    "source": "#include <iostream>\nint main() { std::cout << \"42\" << std::endl; return 0; }",
+    "build": {
+      "flags": ["-O2", "-Wall"]
+    },
+    "tests": [
+      {
+        "stdin": "",
+        "expected_stdout": "42\n"
+      }
+    ]
+  },
+  "expected_response": {
+    "status": "accepted",
+    "build": {
+      "status": "ok"
+    },
+    "tests": [
+      {
+        "status": "accepted"
+      }
+    ]
+  }
+}
