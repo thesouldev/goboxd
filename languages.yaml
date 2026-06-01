@@ -1,0 +1,47 @@
+# goboxd language configuration
+#
+# To add a new language:
+#   1. Add an entry below following the existing pattern
+#   2. Ensure the runtime/compiler is installed in the Docker image
+#   3. Restart the service
+#
+# No Go code changes required.
+
+server:
+  port: 8080
+  max_request_body_bytes: 524288  # 512 KiB
+
+defaults:
+  limits:
+    wall_time_s: 10
+    memory_kb: 262144       # 256 MiB
+    max_processes: 64
+
+languages:
+  - id: python
+    name: Python 3
+    type: interpreted
+    source_ext: .py
+    default_source_filename: solution.py
+    compile_cmd: []
+    run_cmd: ["python3", "{source}"]
+    allowed_run_flags: []
+    default_limits:
+      wall_time_s: 5
+      memory_kb: 262144
+      max_processes: 64
+
+  - id: cpp
+    name: C++
+    type: compiled
+    source_ext: .cpp
+    default_source_filename: solution.cpp
+    default_artifact_filename: solution
+    compile_cmd: ["g++", "-o", "{artifact}", "{source}"]
+    run_cmd: ["./{artifact}"]
+    allowed_build_flags: ["-O2", "-O1", "-O0", "-Wall", "-Wextra", "-Werror", "-std=c++17", "-std=c++20", "-std=c++14"]
+    allowed_run_flags: []
+    default_limits:
+      wall_time_s: 10
+      memory_kb: 524288      # 512 MiB
+      max_processes: 100
