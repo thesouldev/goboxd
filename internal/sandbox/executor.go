@@ -5,16 +5,20 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/BriefJarl/goboxd-sandbox/internal/security"
 )
 
 type ExecutionResult struct {
-	Stdout string
-	Stderr string
-	Err    error
+	Stdout   string
+	Stderr   string
+	Err      error
+	TimedOut bool
 }
 
-func ExecutePython(ws *Workspace) ExecutionResult {
+func ExecutePython(ws *Workspace, stdin string) ExecutionResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -24,6 +28,8 @@ func ExecutePython(ws *Workspace) ExecutionResult {
 		filepath.Join(ws.Dir, "solution.py"),
 	)
 
+	cmd.Stdin = strings.NewReader(stdin)
+
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 
@@ -32,14 +38,28 @@ func ExecutePython(ws *Workspace) ExecutionResult {
 
 	err := cmd.Run()
 
+	if ctx.Err() == context.DeadlineExceeded {
+		return ExecutionResult{
+			Stdout: security.TruncateOutput(
+				stdout.String(),
+			),
+			Stderr:   "time limit exceeded",
+			Err:      context.DeadlineExceeded,
+			TimedOut: true,
+		}
+	}
+
 	return ExecutionResult{
-		Stdout: stdout.String(),
-		Stderr: stderr.String(),
-		Err:    err,
+		Stdout: security.TruncateOutput(
+			stdout.String(),
+		),
+		Stderr:   stderr.String(),
+		Err:      err,
+		TimedOut: false,
 	}
 }
 
-func ExecuteCPP(ws *Workspace) ExecutionResult {
+func ExecuteCPP(ws *Workspace, stdin string) ExecutionResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -59,11 +79,13 @@ func ExecuteCPP(ws *Workspace) ExecutionResult {
 	compileCmd.Stderr = &compileErr
 
 	err := compileCmd.Run()
+
 	if err != nil {
 		return ExecutionResult{
-			Stdout: "",
-			Stderr: compileErr.String(),
-			Err:    err,
+			Stdout:   "",
+			Stderr:   compileErr.String(),
+			Err:      err,
+			TimedOut: false,
 		}
 	}
 
@@ -71,6 +93,8 @@ func ExecuteCPP(ws *Workspace) ExecutionResult {
 		ctx,
 		binaryFile,
 	)
+
+	runCmd.Stdin = strings.NewReader(stdin)
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
@@ -80,9 +104,23 @@ func ExecuteCPP(ws *Workspace) ExecutionResult {
 
 	err = runCmd.Run()
 
+	if ctx.Err() == context.DeadlineExceeded {
+		return ExecutionResult{
+			Stdout: security.TruncateOutput(
+				stdout.String(),
+			),
+			Stderr:   "time limit exceeded",
+			Err:      context.DeadlineExceeded,
+			TimedOut: true,
+		}
+	}
+
 	return ExecutionResult{
-		Stdout: stdout.String(),
-		Stderr: stderr.String(),
-		Err:    err,
+		Stdout: security.TruncateOutput(
+			stdout.String(),
+		),
+		Stderr:   stderr.String(),
+		Err:      err,
+		TimedOut: false,
 	}
 }

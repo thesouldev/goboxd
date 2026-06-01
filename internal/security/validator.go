@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/BriefJarl/goboxd-sandbox/internal/api"
 	"github.com/BriefJarl/goboxd-sandbox/internal/config"
 )
 
@@ -14,7 +13,18 @@ const (
 	MaxExpectedSize = 64 * 1024
 )
 
-func ValidateRunRequest(req *api.RunRequest, registry *config.Registry) error {
+type TestCase struct {
+	Stdin          string
+	ExpectedStdout string
+}
+
+type RunRequest struct {
+	Language string
+	Source   string
+	Tests    []TestCase
+}
+
+func ValidateRunRequest(req *RunRequest, registry *config.Registry) error {
 	if req == nil {
 		return fmt.Errorf("request is required")
 	}

@@ -1,58 +1,66 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/BriefJarl/goboxd-sandbox/internal/api"
-	"github.com/BriefJarl/goboxd-sandbox/internal/config"
-	"github.com/BriefJarl/goboxd-sandbox/internal/sandbox"
 )
 
 func main() {
-	registry, err := config.LoadRegistry("configs/languages.yaml")
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	lang, err := registry.Get("py3")
-	if err != nil {
-		log.Fatal(err)
-	}
-	log.Println("Loaded:", lang.Name)
-
-	ws, err := sandbox.NewWorkspace(
-		"solution.cpp",
-		`#include <iostream>
-using namespace std;
-
-int main() {
-    cout << "hello cpp";
-    return 0;
-}`,
-	)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer ws.Cleanup()
-
-	result := sandbox.ExecuteCPP(ws)
-
-	log.Println("stdout:", result.Stdout)
-	log.Println("stderr:", result.Stderr)
-	log.Println("error:", result.Err)
-
 	r := chi.NewRouter()
 
+	r.Use(api.RequestIDMiddleware)
+
 	r.Get("/healthz", api.HealthHandler)
+        r.Get("/readyz", api.ReadyHandler)
+        r.Get("/info", api.InfoHandler)
+
 	r.Post("/run", api.RunHandler)
 
-	log.Println("server starting on :8080")
+	server := &http.Server{
+		Addr:    ":8080",
+		Handler: r,
+	}
 
-	err = http.ListenAndServe(":8080", r)
+	go func() {
+		log.Println("server starting on :8080")
+
+		err := server.ListenAndServe()
+		if err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+
+	signal.Notify(
+		stop,
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+
+	<-stop
+
+	log.Println("shutdown signal received")
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Second,
+	)
+	defer cancel()
+
+	err := server.Shutdown(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	log.Println("server stopped gracefully")
 }
