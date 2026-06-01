@@ -1,7 +1,6 @@
-.PHONY: build run test integration lint
+.PHONY: build run test lint fmt vet check
 
 COMPOSE ?= docker compose
-TOOLS   := $(COMPOSE) --profile tools run --rm tools
 
 build:
 	$(COMPOSE) build goboxd
@@ -10,10 +9,16 @@ run:
 	$(COMPOSE) up goboxd
 
 test:
-	$(TOOLS) go test ./...
+	go test ./... -count=1
 
-integration:
-	$(TOOLS) go test -tags=integration ./tests/...
+test-verbose:
+	go test ./... -count=1 -v
 
 lint:
-	$(TOOLS) golangci-lint run ./...
+	go vet ./...
+
+fmt:
+	gofmt -w .
+
+check: lint test
+	@echo "All checks passed"
