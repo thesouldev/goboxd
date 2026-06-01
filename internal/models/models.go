@@ -34,21 +34,35 @@ type TestCase struct {
 
 // RunResponse is the JSON body returned by POST /run.
 type RunResponse struct {
-	BuildResult *StepResult  `json:"build_result,omitempty"`
-	TestResults []TestResult `json:"test_results"`
+	Status string       `json:"status"`
+	Build  *StepResult  `json:"build,omitempty"`
+	Tests  []TestResult `json:"tests,omitempty"`
 }
 
 // StepResult holds the outcome of a build or run step.
 type StepResult struct {
-	Status string `json:"status"` // "success" or "error"
-	Stdout string `json:"stdout,omitempty"`
-	Stderr string `json:"stderr,omitempty"`
+	Status     string `json:"status"` // "ok", "failed", "internal_error"
+	Stdout     string `json:"stdout"`
+	Stderr     string `json:"stderr"`
+	DurationMs int64  `json:"duration_ms"`
 }
 
 // TestResult holds the outcome of a single test case execution.
 type TestResult struct {
-	Status         string `json:"status"` // "pass", "fail", or "error"
-	Stdout         string `json:"stdout,omitempty"`
-	Stderr         string `json:"stderr,omitempty"`
-	ExpectedStdout string `json:"expected_stdout,omitempty"`
+	Status       string `json:"status"` // "accepted", "wrong_output", etc.
+	Stdout       string `json:"stdout"`
+	Stderr       string `json:"stderr"`
+	DurationMs   int64  `json:"duration_ms"`
+	MemoryPeakKb *int   `json:"memory_peak_kb,omitempty"`
+}
+
+// ErrorResponse represents a 400 bad request error.
+type ErrorResponse struct {
+	Error ErrorDetail `json:"error"`
+}
+
+// ErrorDetail holds error details.
+type ErrorDetail struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
 }

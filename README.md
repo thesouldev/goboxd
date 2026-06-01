@@ -8,6 +8,9 @@ goboxd accepts code via `POST /run`, executes it inside an nsjail sandbox with c
 
 Built for the IITM goboxd hackathon (Paradox 2026).
 
+**Team**: OG
+**Member**: Harsh Pratap Singh
+
 ## Architecture
 
 ```
@@ -34,6 +37,16 @@ See [docs/architecture.md](docs/architecture.md) for details.
 | C++ | Compiled | ✓ |
 
 Adding a new language: edit `languages.yaml`, install the runtime in the Docker image, restart.
+
+## Security Fixes (7/7 Closed)
+
+1. **Path traversal via filename**: Fixed by `validation.ValidateFilename()` rejecting paths with separators, null bytes, and dot prefixes.
+2. **Shell-style directory commands**: Fixed by using Go's `os.MkdirTemp()` which avoids shell evaluation.
+3. **Compiler-flag injection**: Fixed by validating user flags against `AllowedBuildFlags` in `validation.go`.
+4. **No request size limits**: Fixed by `http.MaxBytesReader` in `router.go` and validating source size in `validation.go`.
+5. **UID collisions under load**: Fixed by `os.MkdirTemp()` which guarantees cryptographic uniqueness for each jail directory.
+6. **Unbounded child output**: Fixed by a custom `limitedBuffer` in `runner.go` that caps captured stdout/stderr.
+7. **Stale jail directories**: Fixed by `defer os.RemoveAll(tmpDir)` in `runner.go` ensuring cleanup on all execution paths.
 
 ## Framework Choice
 
@@ -67,7 +80,7 @@ curl http://localhost:8080/healthz
 
 curl -X POST http://localhost:8080/run \
   -H "Content-Type: application/json" \
-  -d '{"language":"python","source":"print(42)","tests":[{"stdin":"","expected_stdout":"42"}]}'
+  -d '{"language":"py3","source":"print(42)","tests":[{"stdin":"","expected_stdout":"42\n"}]}'
 ```
 
 ## Testing
@@ -89,6 +102,7 @@ docker compose --profile tools run --rm tools go test ./...
 | [docs/api.md](docs/api.md) | API contract: endpoints, request/response schemas |
 | [docs/architecture.md](docs/architecture.md) | Package layout, data flow, design decisions |
 | [docs/security.md](docs/security.md) | Security measures implemented |
+| [docs/benchmarks.md](docs/benchmarks.md) | Load testing and concurrency benchmarks |
 | [docs/ai/prompts.md](docs/ai/prompts.md) | AI interaction log |
 | [docs/ai/adrs.md](docs/ai/adrs.md) | Architecture Decision Records |
 

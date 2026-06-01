@@ -79,26 +79,26 @@ func (r *Runner) Run(ctx context.Context, req *models.RunRequest, lang *language
 		}
 
 		buildResult := &models.StepResult{
-			Stdout: truncate(result.Stdout, MaxOutputBytes),
-			Stderr: truncate(result.Stderr, MaxOutputBytes),
+			Stdout:     truncate(result.Stdout, MaxOutputBytes),
+			Stderr:     truncate(result.Stderr, MaxOutputBytes),
+			DurationMs: result.DurationMs,
 		}
 
 		if result.ExitCode != 0 {
-			buildResult.Status = "error"
-			resp.BuildResult = buildResult
-			// Build failed — mark all tests as error.
-			resp.TestResults = make([]models.TestResult, len(req.Tests))
+			buildResult.Status = "failed"
+			resp.Build = buildResult
+			resp.Status = "build_failed"
+			// Build failed — mark all tests as not_executed.
+			resp.Tests = make([]models.TestResult, len(req.Tests))
 			for i := range req.Tests {
-				resp.TestResults[i] = models.TestResult{
-					Status:         "error",
-					Stderr:         "build failed",
-					ExpectedStdout: req.Tests[i].ExpectedStdout,
+				resp.Tests[i] = models.TestResult{
+					Status: "not_executed",
 				}
 			}
 			return resp, nil
 		}
-		buildResult.Status = "success"
-		resp.BuildResult = buildResult
+		buildResult.Status = "ok"
+		resp.Build = buildResult
 	}
 
 	// Run each test case.
@@ -110,13 +110,20 @@ func (r *Runner) Run(ctx context.Context, req *models.RunRequest, lang *language
 		runCmd = append(runCmd, req.Run.Flags...)
 	}
 
-	resp.TestResults = make([]models.TestResult, len(req.Tests))
+	resp.Tests = make([]models.TestResult, len(req.Tests))
+	allAccepted := true
+	var firstFailure string
+
 	for i, tc := range req.Tests {
 		result, err := r.execInSandbox(ctx, tmpDir, runCmd, tc.Stdin, runLimits)
 		if err != nil {
-			resp.TestResults[i] = models.TestResult{
-				Status: "error",
+			resp.Tests[i] = models.TestResult{
+				Status: "internal_error",
 				Stderr: err.Error(),
+			}
+			if allAccepted {
+				firstFailure = "internal_error"
+				allAccepted = false
 			}
 			continue
 		}
@@ -124,19 +131,43 @@ func (r *Runner) Run(ctx context.Context, req *models.RunRequest, lang *language
 		stdout := truncate(result.Stdout, MaxOutputBytes)
 		stderr := truncate(result.Stderr, MaxOutputBytes)
 
-		resp.TestResults[i] = models.TestResult{
-			Stdout:         stdout,
-			Stderr:         stderr,
-			ExpectedStdout: tc.ExpectedStdout,
+		tr := models.TestResult{
+			Stdout:     stdout,
+			Stderr:     stderr,
+			DurationMs: result.DurationMs,
 		}
 
 		if result.ExitCode != 0 {
-			resp.TestResults[i].Status = "error"
-		} else if strings.TrimRight(stdout, "\n") == strings.TrimRight(tc.ExpectedStdout, "\n") {
-			resp.TestResults[i].Status = "pass"
+			if result.ExitCode == -1 {
+				tr.Status = "time_exceeded"
+			} else {
+				tr.Status = "runtime_error"
+			}
 		} else {
-			resp.TestResults[i].Status = "fail"
+			trimmedOut := strings.TrimRight(stdout, "\n")
+			trimmedExpected := strings.TrimRight(tc.ExpectedStdout, "\n")
+			if trimmedOut == trimmedExpected {
+				tr.Status = "accepted"
+			} else {
+				if strings.Join(strings.Fields(stdout), " ") == strings.Join(strings.Fields(tc.ExpectedStdout), " ") {
+					tr.Status = "output_whitespace_mismatch"
+				} else {
+					tr.Status = "wrong_output"
+				}
+			}
 		}
+
+		resp.Tests[i] = tr
+		if tr.Status != "accepted" && allAccepted {
+			firstFailure = tr.Status
+			allAccepted = false
+		}
+	}
+
+	if allAccepted {
+		resp.Status = "accepted"
+	} else {
+		resp.Status = firstFailure
 	}
 
 	return resp, nil
@@ -181,9 +212,10 @@ func truncate(s string, maxBytes int) string {
 
 // execResult holds the output of a sandboxed execution.
 type execResult struct {
-	Stdout   string
-	Stderr   string
-	ExitCode int
+	Stdout     string
+	Stderr     string
+	ExitCode   int
+	DurationMs int64
 }
 
 // execInSandbox runs a command inside nsjail with the given limits.

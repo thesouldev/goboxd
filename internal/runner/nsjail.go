@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"syscall"
@@ -25,7 +26,6 @@ func buildNsjailArgs(nsjailPath, workDir string, cmd []string, limits language.L
 		"--time_limit", fmt.Sprintf("%d", limits.WallTimeS),
 		"--rlimit_as", fmt.Sprintf("%d", limits.MemoryKB/1024), // nsjail expects MiB for rlimit_as
 		"--max_cpus", "1",
-		"--pids_max", fmt.Sprintf("%d", limits.MaxProcesses),
 		// Filesystem: bind-mount the work directory read-write
 		"--bindmount", fmt.Sprintf("%s:%s", workDir, workDir),
 		// Silence nsjail's own logging
@@ -34,11 +34,27 @@ func buildNsjailArgs(nsjailPath, workDir string, cmd []string, limits language.L
 		// Environment
 		"--env", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"--env", "HOME=" + workDir,
-		// Separator between nsjail args and the sandboxed command
-		"--",
 	}
+
+	if cgroupsSupported() {
+		args = append(args, "--cgroup_pids_max", fmt.Sprintf("%d", limits.MaxProcesses))
+	} else {
+		// Fallback for macOS Docker Desktop where cgroups may not be available inside the container.
+		args = append(args, "--disable_clone_newcgroup")
+	}
+
+	args = append(args, "--") // Separator between nsjail args and the sandboxed command
 	args = append(args, cmd...)
 	return args
+}
+
+// cgroupsSupported checks if the cgroup filesystem is available and should be used.
+func cgroupsSupported() bool {
+	if os.Getenv("GOBOXD_DISABLE_CGROUPS") == "1" {
+		return false
+	}
+	_, err := os.Stat("/sys/fs/cgroup")
+	return err == nil
 }
 
 // executeProcess runs a command with the given arguments, captures output,
@@ -66,11 +82,14 @@ func executeProcess(ctx context.Context, args []string, workDir, stdin string, l
 	proc.Stdout = &stdoutBuf
 	proc.Stderr = &stderrBuf
 
+	start := time.Now()
 	err := proc.Run()
+	durationMs := time.Since(start).Milliseconds()
 
 	result := &execResult{
-		Stdout: stdoutBuf.String(),
-		Stderr: stderrBuf.String(),
+		Stdout:     stdoutBuf.String(),
+		Stderr:     stderrBuf.String(),
+		DurationMs: durationMs,
 	}
 
 	if err != nil {
@@ -93,6 +112,7 @@ func executeProcess(ctx context.Context, args []string, workDir, stdin string, l
 	result.ExitCode = 0
 	return result, nil
 }
+
 
 // limitedBuffer is a bytes.Buffer that stops accepting writes after maxBytes.
 type limitedBuffer struct {

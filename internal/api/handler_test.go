@@ -10,6 +10,7 @@ import (
 
 	"github.com/thesouldev/goboxd/internal/config"
 	"github.com/thesouldev/goboxd/internal/language"
+	"github.com/thesouldev/goboxd/internal/models"
 	"github.com/thesouldev/goboxd/internal/runner"
 )
 
@@ -102,10 +103,10 @@ func TestRun_UnsupportedLanguage(t *testing.T) {
 		t.Errorf("expected 400, got %d", rec.Code)
 	}
 
-	var resp map[string]string
+	var resp models.ErrorResponse
 	json.NewDecoder(rec.Body).Decode(&resp)
-	if !strings.Contains(resp["error"], "unsupported language") {
-		t.Errorf("expected 'unsupported language' error, got %q", resp["error"])
+	if !strings.Contains(resp.Error.Message, "unsupported language") {
+		t.Errorf("expected 'unsupported language' error, got %q", resp.Error.Message)
 	}
 }
 

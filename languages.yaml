@@ -18,13 +18,13 @@ defaults:
     max_processes: 64
 
 languages:
-  - id: python
+  - id: py3
     name: Python 3
     type: interpreted
     source_ext: .py
     default_source_filename: solution.py
     compile_cmd: []
-    run_cmd: ["python3", "{source}"]
+    run_cmd: ["/usr/bin/python3", "{source}"]
     allowed_run_flags: []
     default_limits:
       wall_time_s: 5
@@ -37,7 +37,7 @@ languages:
     source_ext: .cpp
     default_source_filename: solution.cpp
     default_artifact_filename: solution
-    compile_cmd: ["g++", "-o", "{artifact}", "{source}"]
+    compile_cmd: ["/usr/bin/g++", "-o", "{artifact}", "{source}"]
     run_cmd: ["./{artifact}"]
     allowed_build_flags: ["-O2", "-O1", "-O0", "-Wall", "-Wextra", "-Werror", "-std=c++17", "-std=c++20", "-std=c++14"]
     allowed_run_flags: []

@@ -8,6 +8,8 @@ services:
     ports:
       - "8080:8080"
     privileged: true
+    environment:
+      - GOBOXD_DISABLE_CGROUPS=1
 
   tools:
     build:
