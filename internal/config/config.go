@@ -7,6 +7,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+var GlobalConfig Config
+
 type Config struct {
 	Languages []Language `yaml:"languages"`
 }
@@ -34,19 +36,17 @@ type Limits struct {
 	MaxProcesses int `yaml:"max_processes"`
 }
 
-func LoadConfig(path string) (*Config, error) {
+func LoadConfig(path string) error {
 	// Load the registry file
 	yamlfile, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	var config Config
 
 	// Unmarshal the YAML data into struct
-	if err := yaml.Unmarshal(yamlfile, &config); err != nil {
-		return nil, err
+	if err := yaml.Unmarshal(yamlfile, &GlobalConfig); err != nil {
+		return err
 	}
 
-	return &config, nil
+	return nil
 }

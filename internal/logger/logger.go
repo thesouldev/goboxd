@@ -22,7 +22,8 @@ func InitLogger(env string, logLevel string) {
 		programLevel = slog.LevelDebug
 	}
 	opts := &slog.HandlerOptions{
-		Level: programLevel,
+		Level:     programLevel,
+		AddSource: true,
 	}
 
 	var handler slog.Handler

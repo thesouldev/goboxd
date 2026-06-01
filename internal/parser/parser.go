@@ -41,7 +41,7 @@ type TestCase struct {
 	ExpectedStdout string `json:"expected_stdout"`
 }
 
-func Parse(cfg *config.Config, request string) (*Request, error) {
+func Parse(request string) (*Request, error) {
 	var req Request
 	err := json.Unmarshal([]byte(request), &req)
 	if err != nil {
@@ -58,10 +58,8 @@ func Parse(cfg *config.Config, request string) (*Request, error) {
 }
 
 func ValidateReq(req *Request) error {
-	cfg, err := config.LoadConfig("languages.yaml")
-	if err != nil {
-		slog.Error("error loading languages.yaml while validation")
-	}
+	cfg := config.GlobalConfig
+
 	slog.Debug("begin lang loop")
 	for _, lang := range cfg.Languages {
 		if lang.ID == req.Language {
@@ -77,7 +75,7 @@ func ValidateReq(req *Request) error {
 			ValidateLimits(&req.Run, &lang.Run)
 
 			// Validate flags
-			err = ValidateFlags(&req.Build, lang.Build)
+			err := ValidateFlags(&req.Build, lang.Build)
 			if err != nil {
 				return err
 			}

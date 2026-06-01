@@ -26,12 +26,6 @@ func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
 func runHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 
-		// TODO: global config var in internal/config/config.go
-		cfg, err := config.LoadConfig("languages.yaml")
-		if err != nil {
-			slog.Error("Couldn't load registry file")
-		}
-
 		// TODO: simplify reading request body without loading it into string
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -40,7 +34,7 @@ func runHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Parse request flags, limits
-		req, err := parser.Parse(cfg, string(body))
+		req, err := parser.Parse(string(body))
 		if err != nil {
 			if err.Error() == "non-allowed flag in request" {
 				w.WriteHeader(http.StatusBadRequest)
@@ -68,6 +62,12 @@ func main() {
 
 	slog.Info("Application is starting up...")
 
+	// Create the global config
+	configPath := "languages.yaml"
+	err := config.LoadConfig(configPath)
+	if err != nil {
+		slog.Error("error loading config", "error", err)
+	}
 	// Create a request router
 	mux := http.NewServeMux()
 
