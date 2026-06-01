@@ -1,0 +1,6 @@
+.cache
+.git
+.DS_Store
+bin
+Dockerfile
+milestone*.md

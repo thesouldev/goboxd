@@ -2,20 +2,32 @@ services:
   goboxd:
     build:
       context: .
-      target: runtime
-    image: goboxd:dev
-    container_name: goboxd
+      dockerfile: Dockerfile
+    container_name: goboxd-service
     ports:
       - "8080:8080"
-    privileged: true
-
-  tools:
-    build:
-      context: .
-      target: builder
-    image: goboxd-tools:dev
+    environment:
+      - GOBOXD_PORT=8080
+      - GOBOXD_JAIL_ROOT=/tmp/goboxd
     volumes:
-      - .:/src
-    working_dir: /src
-    profiles: ["tools"]
-    entrypoint: []
+      - goboxd_jail_root:/tmp/goboxd
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+      - SYS_CHROOT
+      - SYS_PTRACE
+      - CHOWN
+      - FOWNER
+      - FSETID
+      - KILL
+      - SETFCAP
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
+      - DAC_OVERRIDE
+    security_opt:
+      - apparmor=unconfined
+      - seccomp=unconfined
+
+volumes:
+  goboxd_jail_root:
