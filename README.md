@@ -1,70 +1,97 @@
-<div align="center">
-
 # goboxd
 
-**A Go HTTP service for executing untrusted code in isolated sandboxes.**
-
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.23-00ADD8.svg?logo=go&logoColor=white)](https://go.dev)
-[![Docker](https://img.shields.io/badge/Docker-Required-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/thesouldev/goboxd/pulls)
-
-</div>
-
----
+A Go HTTP service that compiles and runs untrusted code inside isolated nsjail sandboxes and returns per-test results.
 
 ## Overview
 
-goboxd is an HTTP service written in Go that compiles and runs untrusted code inside isolated sandboxes and returns the result. Optional test cases can be supplied to assert behaviour against expected output. It is built for safe execution of code across many languages, with strict isolation, bounded concurrency, and a plug and play language registry.
+goboxd accepts code via `POST /run`, executes it inside an nsjail sandbox with configurable resource limits, and returns structured results per test case. Languages are configured via YAML — adding a new language requires no Go code changes.
 
-## Features
+Built for the IITM goboxd hackathon (Paradox 2026).
 
-- Plug and play language registry driven by YAML
-- Process isolation using Linux namespaces and cgroups
-- Bounded concurrency with request queuing
-- Fully containerised for local development and deployment
-- Per request resource limits for time, memory, and processes
-- Liveness and readiness probes for orchestration
+## Architecture
 
-## Getting started
+```
+cmd/goboxd/          → binary entry point, server bootstrap
+internal/
+  api/               → HTTP handlers, routing, middleware
+  config/            → YAML config loading and validation
+  language/          → immutable language registry
+  models/            → shared request/response types
+  runner/            → nsjail sandbox execution engine
+  validation/        → request validation and security checks
+languages.yaml       → language configuration (Python 3, C++)
+```
+
+The design separates concerns cleanly: HTTP layer → validation → execution → result mapping. The language registry is configuration-driven and immutable after construction, making it safe for concurrent use.
+
+See [docs/architecture.md](docs/architecture.md) for details.
+
+## Supported Languages
+
+| Language | Type | Status |
+|----------|------|--------|
+| Python 3 | Interpreted | ✓ |
+| C++ | Compiled | ✓ |
+
+Adding a new language: edit `languages.yaml`, install the runtime in the Docker image, restart.
+
+## Framework Choice
+
+**stdlib `net/http`** — zero external dependencies for the HTTP layer. The Go 1.22+ `ServeMux` supports method-based routing (`GET /healthz`, `POST /run`) natively, eliminating the need for chi/gin/echo. For a service with two endpoints, a framework adds complexity without value.
+
+## Build & Run
 
 ### Prerequisites
 
 - Docker with Compose v2
 
-No Go toolchain or system dependencies are required on the host. Everything runs in containers.
-
-### Installation
+### Build
 
 ```sh
-git clone https://github.com/thesouldev/goboxd.git
-cd goboxd
-make build
+docker compose build goboxd
 ```
 
-### Usage
+### Run
 
 ```sh
-make run          # start the service on :8080
-make test         # run unit tests
-make integration  # run end to end tests
-make lint         # run static analysis
+docker compose up goboxd
 ```
 
-## Project structure
+The service starts on port 8080.
 
+### Verify
+
+```sh
+curl http://localhost:8080/healthz
+# {"status":"ok"}
+
+curl -X POST http://localhost:8080/run \
+  -H "Content-Type: application/json" \
+  -d '{"language":"python","source":"print(42)","tests":[{"stdin":"","expected_stdout":"42"}]}'
 ```
-.
-├── cmd/goboxd/   binary entry point
-├── internal/     private application packages
-├── docs/         api, languages, security, benchmarks, architecture
-└── tests/        integration tests
+
+## Testing
+
+```sh
+# Run unit tests (no Docker required)
+go test ./...
+
+# Run tests via Docker
+docker compose --profile tools run --rm tools go test ./...
 ```
 
-## Contributing
+48 unit tests across 5 packages covering validation, configuration, language registry, runner internals, and API handlers.
 
-Contributions are welcome. Open an issue to discuss substantial changes before sending a pull request.
+## Documentation
+
+| Document | Description |
+|----------|-------------|
+| [docs/api.md](docs/api.md) | API contract: endpoints, request/response schemas |
+| [docs/architecture.md](docs/architecture.md) | Package layout, data flow, design decisions |
+| [docs/security.md](docs/security.md) | Security measures implemented |
+| [docs/ai/prompts.md](docs/ai/prompts.md) | AI interaction log |
+| [docs/ai/adrs.md](docs/ai/adrs.md) | Architecture Decision Records |
 
 ## License
 
-This project is distributed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for the full text.
+GNU General Public License v3.0. See [LICENSE](LICENSE).
