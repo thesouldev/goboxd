@@ -5,7 +5,6 @@ import (
 	"runtime/debug"
 	"time"
 
-	"github.com/thesouldev/goboxd/internal/config"
 	"github.com/thesouldev/goboxd/internal/stats"
 )
 
