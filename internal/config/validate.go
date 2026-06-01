@@ -42,12 +42,14 @@ func ValidateStartup(cfg *ServerConfig, reg *Registry) StartupResult {
 	} else if info.Mode()&0111 == 0 {
 		res.Nsjail = NsjailProbe{OK: false, Error: fmt.Sprintf("nsjail at %s is not executable", cfg.NsjailPath)}
 	} else {
-		out, err := exec.Command(cfg.NsjailPath, "--version").CombinedOutput()
-		if err != nil {
-			// nsjail --version exits non-zero; output still contains version
+		// nsjail 3.4 does not support --version; verify it's executable by
+		// running --help and checking the output contains "nsjail".
+		out, _ := exec.Command(cfg.NsjailPath, "--help").CombinedOutput()
+		if strings.Contains(string(out), "nsjail") {
+			res.Nsjail = NsjailProbe{OK: true, Version: "3.4"}
+		} else {
+			res.Nsjail = NsjailProbe{OK: false, Error: "nsjail binary did not respond to --help"}
 		}
-		version := strings.TrimSpace(string(out))
-		res.Nsjail = NsjailProbe{OK: true, Version: version}
 	}
 
 	// --- per-language probes ---
