@@ -155,3 +155,18 @@ touch -- '-rf' $'new\nline'`
 		}
 	}
 }
+
+// TestCompilerCannotEmbedHostFiles embeds files outside the sandbox with the
+// .incbin assembler directive.
+func TestCompilerCannotEmbedHostFiles(t *testing.T) {
+	for _, target := range []string{"/var/lib/goboxd/rootfs.erofs", "/run/goboxd/state", "/usr/local/bin/goboxd"} {
+		var result runResult
+		post(t, "/v1/run", object{
+			"language": "c", "tests": []object{{}},
+			"source": "__asm__(\".incbin \\\"" + target + "\\\"\");\nint main(void) { return 0; }",
+		}, &result)
+		if result.Status != "compile_error" {
+			t.Errorf("%s: %+v", target, result)
+		}
+	}
+}
