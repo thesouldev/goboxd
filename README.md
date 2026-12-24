@@ -2,7 +2,7 @@
 
 # goboxd
 
-**A Go HTTP service for executing untrusted code in isolated sandboxes.**
+A Go HTTP service for executing untrusted code in isolated sandboxes
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.27-00ADD8.svg?logo=go&logoColor=white)](https://go.dev)
@@ -15,24 +15,15 @@
 
 ## Overview
 
-goboxd is an HTTP service written in Go that compiles and runs untrusted code inside isolated sandboxes and returns the result. Test cases can check the output against what is expected.
+goboxd compiles and runs untrusted code and returns the result as JSON. Each program runs in a separate [gVisor](https://gvisor.dev) sandbox with limits on CPU time, memory, processes and output. The output can be compared with an expected value or verified by a [custom harness](https://github.com/thesouldev/goboxd/wiki/Custom-Harnesses).
 
-## Features
-
-- 22 languages, each defined by [one directory](https://github.com/thesouldev/goboxd/wiki/Toolchains)
-- One [gVisor](https://gvisor.dev) sandbox per compile and per test, with time, memory, process and output limits
-- Verdicts based on exit codes and kernel counters, not on program output
-- [Custom harnesses](https://github.com/thesouldev/goboxd/wiki/Custom-Harnesses) for programs that require a database or a web server
-- [Scheduling](https://github.com/thesouldev/goboxd/wiki/Scheduling) by available CPU and memory, with immediate rejection of excess requests
-- Stateless, without a database
+The service is stateless and requires no database. It supports [22 languages](https://github.com/thesouldev/goboxd/wiki/Toolchains) and rejects requests that exceed the available [CPU and memory](https://github.com/thesouldev/goboxd/wiki/Scheduling).
 
 ## Getting started
 
 ### Prerequisites
 
-- Docker with Compose v2
-
-No Go toolchain or system dependencies are required on the host. Everything runs in containers.
+Docker with Compose v2 and make. Go and the linter run in containers.
 
 ### Installation
 
@@ -42,17 +33,15 @@ cd goboxd
 make build
 ```
 
+A full build takes several minutes. `make build LANGUAGES="c py3"` builds a subset of the languages.
+
 ### Usage
 
 ```sh
-make run          # start the service on 127.0.0.1:8080
-make test         # run unit tests
-make integration  # run end to end tests
-make lint         # run static analysis
-make bench        # measure the cost of gVisor
-make load         # simulate a burst of requests
-make fuzz         # fuzz request parsing
+make run
 ```
+
+The server listens on `127.0.0.1:8080` with the token `local-development`. Example request:
 
 ```sh
 curl -H "Authorization: Bearer local-development" localhost:8080/v1/run -d '{
@@ -62,13 +51,9 @@ curl -H "Authorization: Bearer local-development" localhost:8080/v1/run -d '{
 }'
 ```
 
-A full build takes several minutes. `make build LANGUAGES="c py3"` builds a subset.
-
 ## Documentation
 
-- [Wiki](https://github.com/thesouldev/goboxd/wiki): architecture, security and operations
-- [API reference](https://thesouldev.github.io/goboxd/): endpoints, generated from [openapi.yaml](api/openapi.yaml)
-- [Development guide](docs/development.md): build, test and contribute
+The [wiki](https://github.com/thesouldev/goboxd/wiki) covers architecture, security and operation. The endpoints are described in the [API reference](https://thesouldev.github.io/goboxd/), and the development setup in the [development guide](docs/development.md).
 
 ## Contributing
 
