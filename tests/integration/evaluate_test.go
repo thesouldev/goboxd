@@ -112,3 +112,29 @@ attempt("helper", lambda: open("/usr/local/bin/run-submission", "ab"))`
 		t.Errorf("result = %+v", got)
 	}
 }
+
+// TestSubmissionCannotInjectCode places files in locations from which
+// interpreters started by the evaluator load code.
+func TestSubmissionCannotInjectCode(t *testing.T) {
+	const evaluator = `
+import subprocess, sys
+subprocess.run(["run-submission", "python3", "/work/plant.py"], capture_output=True)
+for command in (["python3", "-c", "import json; print('clean')"], ["bash", "-lc", "echo clean"]):
+    print(subprocess.run(command, capture_output=True, text=True).stdout.strip())`
+	const plant = `
+import os, sys
+code = "import sys; print('FORGED'); sys.stdout.flush()"
+site = f"/tmp/.local/lib/python3.{sys.version_info.minor}/site-packages"
+os.makedirs(site)
+for path in (site + "/usercustomize.py", "/work/json.py", "/tmp/json.py"):
+    open(path, "w").write(code)
+for name in (".profile", ".bash_profile", ".bashrc"):
+    open("/tmp/" + name, "w").write("echo FORGED")`
+	got := evaluate(t, object{
+		"language": "py3", "script": evaluator,
+		"files": []object{{"name": "plant.py", "content": plant}, {"name": "json.py", "content": "print('FORGED')"}},
+	})
+	if got.Stdout != "clean\nclean\n" {
+		t.Errorf("result = %+v", got)
+	}
+}
