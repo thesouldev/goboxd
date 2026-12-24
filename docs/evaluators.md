@@ -8,3 +8,25 @@ The script runs as root in a dedicated sandbox with `/evaluator` as the working 
 |---|---|---|
 | `/evaluator` | Script and `evaluator_files` | No |
 | `/work` | `files`; working directory of the submission | Yes, writable |
+
+## run-submission
+
+Submitted code must be started with `run-submission`:
+
+```python
+done = subprocess.run(
+    ["run-submission", "python3", "/work/answer.py"],
+    capture_output=True, text=True, timeout=10,
+)
+```
+
+`run-submission`:
+
+- runs the command as UID 65534 without capabilities, with no access to `/evaluator` or to the evaluator process
+- sets the working directory to `/work` and the home directory to `/tmp`
+- closes all inherited file descriptors except stdin, stdout and stderr
+- replaces the stdin of the request with `/dev/null`; input from the evaluator is passed through
+- kills all descendants of the command when it exits
+- exits with code 125 if stdout or stderr is not redirected away from the evaluator's own output
+
+A submission started any other way can write its own score. Importing a submission into the evaluator has the same effect.
