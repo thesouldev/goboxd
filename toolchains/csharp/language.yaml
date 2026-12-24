@@ -1,0 +1,10 @@
+name: C#
+source: main.cs
+version: [mono, --version]
+compile:
+  command: [mcs, -optimize+, "-out:main.exe", "{args}", "{source}"]
+  limits:
+    time_ms: 10000
+    memory_mb: 512
+run:
+  command: [mono, main.exe, "{args}"]
