@@ -51,3 +51,15 @@ func TestNeverExceedsSlotsOrMemory(t *testing.T) {
 		t.Errorf("resources were not released: %+v", s)
 	}
 }
+
+func TestRejectsWhenOverloaded(t *testing.T) {
+	sched := New(1, 100, time.Second)
+	reservation := reserve(t, sched, 20)
+	_, err := sched.Reserve(1)
+	var busy *BusyError
+	if !errors.As(err, &busy) || busy.RetryAfter != 4*time.Second {
+		t.Fatalf("err = %v, want a 4s retry", err)
+	}
+	reservation.Close()
+	reserve(t, sched, 1).Close()
+}
