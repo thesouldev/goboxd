@@ -11,3 +11,10 @@ Privileged mode is not required. Required settings:
 - no container seccomp profile, because the default profile blocks system calls required by gVisor
 
 gVisor applies its own seccomp filter to the processes that handle untrusted code.
+
+## Sandbox settings
+
+- `--directfs=false` runs the sandbox process as `nobody` without capabilities. A separate process handles file access.
+- Sandbox users map to an unprivileged range of host users.
+- `--network=none` restricts the network to loopback.
+- `RLIMIT_NPROC` limits processes inside the sandbox. Reaching the cgroup limit crashes the sandbox.
