@@ -1,0 +1,16 @@
+name: Java
+source: Main.java
+version: [java, --version]
+compile:
+  command: [javac, '-J-XX:+UseSerialGC', "-J-XX:TieredStopAtLevel=1", "{args}", "{source}"]
+  limits:
+    time_ms: 10000
+    memory_mb: 512
+    processes: 128
+run:
+  command: [java, '-XX:+UseSerialGC', "-XX:TieredStopAtLevel=1", "-Xmx{heap_mb}m", '-XX:+ExitOnOutOfMemoryError', "{name}", "{args}"]
+  memory_exit_code: 3
+  limits:
+    time_ms: 6000
+    memory_mb: 512
+    processes: 128
