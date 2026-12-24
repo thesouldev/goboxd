@@ -1,4 +1,4 @@
-// Command load sends a burst of submissions with retries and reports throughput
+// Command load sends a burst of requests with retries and reports throughput
 // and latency.
 package main
 
@@ -31,13 +31,13 @@ type outcome struct {
 }
 
 func main() {
-	clients := flag.Int("clients", 3000, "number of clients, one submission each")
+	clients := flag.Int("clients", 3000, "number of clients, one request each")
 	spread := flag.Duration("spread", 10*time.Second, "arrival period of the clients")
-	tests := flag.Int("tests", 3, "tests per submission")
+	tests := flag.Int("tests", 3, "tests per request")
 	language := flag.String("language", "py3", "py3, c or java")
 	flag.Parse()
 
-	body, err := submission(*language, *tests)
+	body, err := requestBody(*language, *tests)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -74,7 +74,7 @@ func waitUntilReady(timeout time.Duration) error {
 	}
 }
 
-func submission(language string, tests int) ([]byte, error) {
+func requestBody(language string, tests int) ([]byte, error) {
 	source, ok := sources[language]
 	if !ok {
 		return nil, fmt.Errorf("no sample program for %q", language)
@@ -135,11 +135,11 @@ func report(outcomes []outcome, tests int, elapsed time.Duration) bool {
 		}
 		latencies = append(latencies, o.latency)
 	}
-	fmt.Printf("%d submissions with %d tests in %.1fs, %d failed, %d retries\n", len(outcomes), tests, elapsed.Seconds(), failed, retries)
+	fmt.Printf("%d requests with %d tests in %.1fs, %d failed, %d retries\n", len(outcomes), tests, elapsed.Seconds(), failed, retries)
 	if len(latencies) > 0 {
 		slices.Sort(latencies)
 		at := func(p int) float64 { return latencies[(len(latencies)-1)*p/100].Seconds() }
-		fmt.Printf("%.1f submissions/s, time to result: median %.1fs, p95 %.1fs, max %.1fs\n",
+		fmt.Printf("%.1f requests/s, time to result: median %.1fs, p95 %.1fs, max %.1fs\n",
 			float64(len(latencies))/elapsed.Seconds(), at(50), at(95), at(100))
 	}
 	return failed == 0
