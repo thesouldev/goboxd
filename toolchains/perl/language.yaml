@@ -1,0 +1,7 @@
+name: Perl
+source: main.pl
+version: [perl, -e, "print $^V"]
+run:
+  command: [perl, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
