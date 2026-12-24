@@ -12,3 +12,10 @@ by_arch() {
         *) echo "unsupported architecture" >&2; return 1 ;;
     esac
 }
+
+# fetch URL SHA256 FILE downloads a file and verifies its checksum.
+fetch() {
+    command -v curl > /dev/null || apt_install ca-certificates curl
+    curl -fsSL --retry 3 -o "$3" "$1"
+    echo "$2  $3" | sha256sum -c -
+}
