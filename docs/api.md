@@ -91,3 +91,7 @@ Omitted limits use the language's defaults. Values above the server's maximum ar
 | 503 | Server at capacity | After `Retry-After` seconds, with jitter |
 
 Closing the connection terminates the request's sandboxes. Retries after client-side timeouts require backoff.
+
+## Unauthenticated endpoints
+
+`GET /healthz` and `GET /readyz` return 200 after all toolchains have been verified. `GET /metrics` is served on port 9090.
