@@ -1,3 +1,48 @@
 # API
 
 Requests and responses are JSON. Endpoints under `/v1` require the header `Authorization: Bearer <token>` with the value of `GOBOXD_TOKEN`.
+
+## POST /v1/run
+
+Compiles the source once, if the language has a compile step, and runs it for each test.
+
+```json
+{
+  "language": "c",
+  "source": "#include <stdio.h>\nint main(void) { int n; scanf(\"%d\", &n); printf(\"%d\\n\", n * 2); }",
+  "compile": {"args": ["-Wall"], "limits": {"time_ms": 5000}},
+  "run": {"limits": {"time_ms": 1000, "memory_mb": 64}},
+  "tests": [{"stdin": "21", "expected": "42\n"}]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `language` | ID from `GET /v1/languages` |
+| `source` | Program source |
+| `source_name` | File name of the source. Required for Java if the public class is not `Main` |
+| `files` | Additional files in the working directory, each with `name`, `content` and an optional `encoding` of `text` or `base64` |
+| `compile`, `run` | `args` and `limits` for each step. Compile arguments go to the compiler, run arguments go to the program |
+| `tests` | 1 to 100 entries with `stdin` and `expected`. Output is not compared if `expected` is omitted |
+
+```json
+{
+  "status": "ok",
+  "compile": {"status": "ok", "exit_code": 0, "stdout": "", "stderr": "", "cpu_ms": 90, "wall_ms": 85, "memory_kb": 18500},
+  "tests": [
+    {"status": "ok", "match": "exact", "exit_code": 0, "stdout": "42\n", "stderr": "", "cpu_ms": 20, "wall_ms": 20, "memory_kb": 8700}
+  ]
+}
+```
+
+The top-level status is the first status that is not `ok`. All tests run regardless of earlier failures. Tests are skipped after a compile error.
+
+| Status | Meaning |
+|---|---|
+| `ok` | Exit code 0 and matching output, if compared |
+| `wrong_answer` | Exit code 0 and different output |
+| `compile_error` | Compilation failed or exceeded a limit; see `compile.status` |
+| `runtime_error` | Non-zero exit code or signal |
+| `time_limit`, `memory_limit`, `output_limit` | Terminated for exceeding the limit |
+
+`match` is the result of the output comparison, independent of the status: `exact`, `whitespace` when only leading or trailing whitespace differs, or `none`. Invalid UTF-8 in the output is replaced with U+FFFD.
