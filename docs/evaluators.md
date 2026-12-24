@@ -39,3 +39,7 @@ A submission started any other way can write its own score. Importing a submissi
 - Pass an explicit environment to `run-submission` if the script's environment contains credentials.
 - Treat files in `/work` as untrusted after the submission has run. They can be symbolic links to `/evaluator`.
 - Stop `run-submission` with SIGTERM. SIGKILL, which Python sends on `timeout=`, does not terminate detached descendants until the evaluation ends.
+
+## Examples
+
+[examples/evaluators](../examples/evaluators) contains evaluators for PostgreSQL queries and Flask applications. Both use the `py3-web` toolchain in [examples/toolchains](../examples/toolchains).
