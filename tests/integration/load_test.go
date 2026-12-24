@@ -87,3 +87,32 @@ func TestBlockedRequestDoesNotBlockOthers(t *testing.T) {
 	<-done
 	waitForIdle(t, time.Second)
 }
+
+func TestOverloadRejectsRequests(t *testing.T) {
+	var mu sync.Mutex
+	statuses := map[int]int{}
+	var wg sync.WaitGroup
+	for range 300 {
+		wg.Go(func() {
+			status, header, _, err := request(t.Context(), http.MethodPost, "/v1/run", object{
+				"language": "py3", "source": "print(sum(range(3000000)))", "tests": []object{{}, {}, {}},
+			})
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			if status == http.StatusServiceUnavailable && header.Get("Retry-After") == "" {
+				t.Error("503 without Retry-After")
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			statuses[status]++
+		})
+	}
+	wg.Wait()
+	t.Logf("answers: %v", statuses)
+	if statuses[200] == 0 || statuses[503] == 0 || statuses[200]+statuses[503] != 300 {
+		t.Errorf("answers = %v, want only 200 and 503", statuses)
+	}
+	waitForIdle(t, time.Second)
+}
