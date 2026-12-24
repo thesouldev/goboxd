@@ -39,3 +39,15 @@ func TestLoadRejectsBadPacks(t *testing.T) {
 		t.Error("loading an empty folder should fail")
 	}
 }
+
+func TestExpand(t *testing.T) {
+	command := []string{"java", "-Xmx{heap_mb}m", "{args}", "{name}", "{source}"}
+	got := Expand(command, "src/Main.java", 256, []string{"-ea", "{source}"})
+	want := []string{"java", "-Xmx192m", "-ea", "{source}", "Main", "src/Main.java"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if got := Expand([]string{"x", "{args}"}, "a", 1, nil); !slices.Equal(got, []string{"x"}) {
+		t.Errorf("empty args gave %q", got)
+	}
+}
