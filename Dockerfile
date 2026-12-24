@@ -35,15 +35,43 @@ WORKDIR /src
 # Build stage
 FROM ${GO_IMAGE} AS build
 WORKDIR /src
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/goboxd ./cmd/goboxd
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
+
+# Additional toolchains: --build-context extra-toolchains=<directory>
+FROM scratch AS extra-toolchains
+
+# Rootfs stage: root file system of the sandboxes
+FROM ${DEBIAN_IMAGE} AS rootfs
+ARG LANGUAGES=""
+COPY toolchains /toolchains
+COPY --from=extra-toolchains / /toolchains/
+RUN /toolchains/install.sh ${LANGUAGES}
+COPY --from=build /out/run-submission /usr/local/bin/run-submission
+
+# Image stage: read-only EROFS image of the root file system
+FROM ${DEBIAN_IMAGE} AS image
+RUN apt-get update && apt-get install -y --no-install-recommends erofs-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=rootfs / /rootfs
+# /work and /evaluator are mount points.
+RUN mv /rootfs/installed /toolchains \
+    && rm -rf /rootfs/toolchains \
+    && echo "127.0.0.1 localhost sandbox" > /rootfs/etc/hosts \
+    && mkdir -p /rootfs/work /rootfs/evaluator \
+    && mkfs.erofs -E noinline_data /rootfs.erofs /rootfs
 
 # Runtime stage
 FROM ${DEBIAN_IMAGE} AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends tini \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=gvisor /opt/gvisor /usr/local/bin
+COPY --from=image /toolchains /var/lib/goboxd/toolchains
+COPY --from=image /rootfs.erofs /var/lib/goboxd/rootfs.erofs
 COPY --from=build /out/goboxd /usr/local/bin/goboxd
-EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/goboxd"]
+EXPOSE 8080 9090
+# tini reaps orphaned sandbox processes.
+ENTRYPOINT ["tini", "--", "goboxd"]
