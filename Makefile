@@ -1,9 +1,9 @@
-.PHONY: build run test integration lint bench
+.PHONY: build run test integration lint bench load fuzz
 
 COMPOSE ?= docker compose
 TOOLS   := $(COMPOSE) --profile tools run --rm tools
 
-# The first five are for gVisor. The rest are for the no-sandbox comparison and cleanup.
+# SYS_CHROOT and DAC_OVERRIDE are only required for native execution and cleanup.
 BENCH_CAPS := SYS_ADMIN SETUID SETGID SETFCAP CHOWN SYS_CHROOT DAC_OVERRIDE
 
 build:
@@ -19,6 +19,14 @@ integration:
 	$(COMPOSE) up -d --build goboxd
 	$(TOOLS) go test -count=1 -tags=integration ./tests/...; status=$$?; \
 		$(COMPOSE) down; exit $$status
+
+load:
+	$(COMPOSE) up -d --build goboxd
+	$(TOOLS) go run ./tests/load $(ARGS); status=$$?; \
+		$(COMPOSE) down; exit $$status
+
+fuzz:
+	$(TOOLS) go test -run '^$$' -fuzz FuzzRequests -fuzztime 30s ./internal/api
 
 lint:
 	$(TOOLS) golangci-lint run ./...
