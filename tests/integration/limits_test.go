@@ -31,3 +31,25 @@ func TestLongRequest(t *testing.T) {
 		t.Errorf("%s after %d ms", got.Status, got.CPUMS)
 	}
 }
+
+func TestMemoryLimitIsPrecise(t *testing.T) {
+	const allocate = `
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+int main(void) {
+    size_t mb;
+    if (scanf("%zu", &mb) != 1) return 1;
+    char *block = malloc(mb << 20);
+    memset(block, 1, mb << 20);
+    printf("%d", block[(mb << 20) - 1]);
+}`
+	for _, limit := range []int{64, 256, 512} {
+		for used, want := range map[int]string{limit - 8: "ok", limit + 40: "memory_limit"} {
+			got := runCode(t, "c", allocate, fmt.Sprint(used), object{"memory_mb": limit})
+			if got.Status != want {
+				t.Errorf("limit %d MB, used %d MB: %s (exit %d), want %s", limit, used, got.Status, got.ExitCode, want)
+			}
+		}
+	}
+}
