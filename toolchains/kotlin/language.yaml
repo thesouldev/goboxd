@@ -1,0 +1,33 @@
+name: Kotlin
+source: main.kt
+version: [/opt/kotlinc/bin/kotlinc, -version]
+compile:
+  command:
+    - env
+    - JAVA_OPTS=-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xmx{heap_mb}m
+    - /opt/kotlinc/bin/kotlinc
+    - -nowarn
+    - -d
+    - main.jar
+    - "{args}"
+    - "{source}"
+  limits:
+    time_ms: 30000
+    memory_mb: 1024
+    processes: 128
+run:
+  command:
+    - java
+    - "-XX:+UseSerialGC"
+    - "-XX:TieredStopAtLevel=1"
+    - -Xmx{heap_mb}m
+    - "-XX:+ExitOnOutOfMemoryError"
+    - -cp
+    - main.jar:/opt/kotlinc/lib/kotlin-stdlib.jar
+    - MainKt
+    - "{args}"
+  memory_exit_code: 3
+  limits:
+    time_ms: 6000
+    memory_mb: 512
+    processes: 128
