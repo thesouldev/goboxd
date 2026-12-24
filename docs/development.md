@@ -53,6 +53,6 @@ curl -H "Authorization: Bearer local-development" localhost:8080/v1/languages
 
 ## Contributing
 
-`make lint`, `make test` and `make integration` have to pass. CI runs the same commands on every pull request.
+Changes require successful runs of `make lint`, `make test` and `make integration`. CI runs the same commands on every pull request.
 
 Commit messages are one line, in lower case. [Toolchains](https://github.com/thesouldev/goboxd/wiki/Toolchains#adding-a-language) describes the steps to add a language.
