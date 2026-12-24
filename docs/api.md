@@ -60,3 +60,7 @@ Runs a trusted evaluator script against untrusted files. See [evaluators.md](eva
 | `args`, `stdin`, `limits` | Passed to the script |
 
 The response has the same fields as `compile` above. The format of `stdout` is defined by the script.
+
+## GET /v1/languages
+
+Returns installed languages, versions, default limits and the server's maximum limits.
