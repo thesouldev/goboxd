@@ -1,0 +1,12 @@
+name: Verilog
+source: main.v
+version: [iverilog, -V]
+compile:
+  command: [iverilog, -g2012, -o, main, "{args}", "{source}"]
+  limits:
+    time_ms: 6000
+    memory_mb: 512
+run:
+  command: [vvp, main, "{args}"]
+  limits:
+    time_ms: 9000
