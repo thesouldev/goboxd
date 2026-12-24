@@ -1,0 +1,498 @@
+openapi: 3.1.0
+info:
+  title: goboxd API
+  version: 1.0.0
+  license:
+    name: GPL-3.0
+    identifier: GPL-3.0-only
+  description: |
+    Compiles and runs untrusted code in gVisor sandboxes.
+
+    ## Retries
+
+    | Response | Action |
+    |---|---|
+    | 503 | Repeat after `Retry-After` seconds plus a random delay |
+    | 500 | Repeat once |
+    | Timeout on the client side | Repeat with increasing delays |
+
+    The random delay prevents rejected clients from returning all at once. Closing the connection cancels the request.
+
+    ## More information
+
+    The [wiki](https://github.com/thesouldev/goboxd/wiki) explains the design, [limits and verdicts](https://github.com/thesouldev/goboxd/wiki/Limits-and-Verdicts) and [custom harnesses](https://github.com/thesouldev/goboxd/wiki/Custom-Harnesses).
+servers:
+  - url: http://localhost:8080
+    description: Local server started with `make run`
+security:
+  - token: []
+tags:
+  - name: Execution
+  - name: Languages
+  - name: Health
+paths:
+  /v1/run:
+    post:
+      tags: [Execution]
+      operationId: run
+      summary: Run a program
+      description: Compiles the source, if the language needs it, and runs the program once per test.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunRequest"
+            examples:
+              python:
+                summary: Python program with one test
+                value:
+                  language: py3
+                  source: print(int(input()) * 2)
+                  tests:
+                    - stdin: "21"
+                      expected: "42\n"
+              c:
+                summary: C program with arguments and limits
+                value:
+                  language: c
+                  source: "#include <stdio.h>\nint main(void) { int n; scanf(\"%d\", &n); printf(\"%d\\n\", n * 2); }"
+                  compile:
+                    args: [-Wall]
+                  run:
+                    limits:
+                      time_ms: 1000
+                      memory_mb: 64
+                  tests:
+                    - stdin: "21"
+                      expected: "42\n"
+      responses:
+        "200":
+          description: Verdict of the program. Failed programs also return 200.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+              example:
+                status: ok
+                tests:
+                  - status: ok
+                    match: exact
+                    exit_code: 0
+                    stdout: "42\n"
+                    stderr: ""
+                    cpu_ms: 41
+                    wall_ms: 35
+                    memory_kb: 11144
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "411":
+          $ref: "#/components/responses/LengthRequired"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "500":
+          $ref: "#/components/responses/SandboxFailure"
+        "503":
+          $ref: "#/components/responses/Busy"
+  /v1/verify:
+    post:
+      tags: [Execution]
+      operationId: verify
+      summary: Run a custom harness
+      description: Runs a trusted harness next to untrusted files in one sandbox.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyRequest"
+            example:
+              language: py3
+              script: |
+                import json
+                import subprocess
+
+                expected = json.load(open("/harness/expected.json"))
+                done = subprocess.run(
+                    ["run-untrusted", "python3", "/work/program.py"],
+                    capture_output=True, text=True, timeout=10,
+                )
+                print(json.dumps({"passed": done.stdout.split() == expected}))
+              harness_files:
+                - name: expected.json
+                  content: '["42"]'
+              files:
+                - name: program.py
+                  content: print(42)
+      responses:
+        "200":
+          description: Result of the harness. `stdout` holds the output of the harness, unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandResult"
+              example:
+                status: ok
+                exit_code: 0
+                stdout: "{\"passed\": true}\n"
+                stderr: ""
+                cpu_ms: 88
+                wall_ms: 70
+                memory_kb: 42380
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "411":
+          $ref: "#/components/responses/LengthRequired"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "500":
+          $ref: "#/components/responses/SandboxFailure"
+        "503":
+          $ref: "#/components/responses/Busy"
+  /v1/languages:
+    get:
+      tags: [Languages]
+      operationId: listLanguages
+      summary: List languages
+      description: Returns the installed languages with their default limits, and the maximum limits of the server.
+      responses:
+        "200":
+          description: Installed languages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LanguagesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /healthz:
+    get:
+      tags: [Health]
+      operationId: healthz
+      summary: Check liveness
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Healthy"
+  /readyz:
+    get:
+      tags: [Health]
+      operationId: readyz
+      summary: Check readiness
+      description: The server accepts connections only after all languages have been tested. A full server is still ready.
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Healthy"
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      description: Value of the `GOBOXD_TOKEN` environment variable of the server
+  headers:
+    RetryAfter:
+      description: Seconds to wait before the next attempt
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    InvalidRequest:
+      description: Invalid JSON or field. `field` names the location.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: invalid_request
+              field: run.limits.memory_mb
+              message: run.limits.memory_mb must be between 16 and 2048
+    Unauthorized:
+      description: Missing or wrong token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: unauthorized
+              message: a valid bearer token is required
+    LengthRequired:
+      description: Missing `Content-Length` header
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooLarge:
+      description: Request body larger than 8 MB
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    SandboxFailure:
+      description: Sandbox failure, not caused by the program
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Busy:
+      description: Server full, or request cancelled
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: busy
+              message: server at capacity
+    Healthy:
+      description: Server is running
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HealthResponse"
+  schemas:
+    RunRequest:
+      type: object
+      additionalProperties: false
+      required: [language, source, tests]
+      properties:
+        language:
+          type: string
+          description: Language ID from `/v1/languages`
+        source:
+          type: string
+          minLength: 1
+          description: Source code of the program
+        source_name:
+          type: string
+          description: File name of the source. Needed for Java if the public class is not `Main`.
+        files:
+          type: array
+          maxItems: 100
+          description: Additional files in the working directory
+          items:
+            $ref: "#/components/schemas/File"
+        compile:
+          description: Options of the compiler, for compiled languages only
+          $ref: "#/components/schemas/Options"
+        run:
+          description: Options of the program
+          $ref: "#/components/schemas/Options"
+        tests:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: The program runs once per test. All tests run, even after a failure.
+          items:
+            $ref: "#/components/schemas/Test"
+    VerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [language, script]
+      properties:
+        language:
+          type: string
+          description: Language ID of the harness. Compiled languages are not supported.
+        script:
+          type: string
+          minLength: 1
+          description: Source code of the harness
+        harness_files:
+          type: array
+          maxItems: 100
+          description: Files in `/harness`, not readable by the untrusted program
+          items:
+            $ref: "#/components/schemas/File"
+        files:
+          type: array
+          maxItems: 100
+          description: Untrusted files in `/work`
+          items:
+            $ref: "#/components/schemas/File"
+        args:
+          description: Arguments of the harness. The untrusted program can read them.
+          $ref: "#/components/schemas/Args"
+        stdin:
+          type: string
+          description: Input of the harness
+        limits:
+          $ref: "#/components/schemas/Limits"
+    File:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Relative path. Each path can be used once.
+        content:
+          type: string
+        encoding:
+          type: string
+          enum: [text, base64]
+          default: text
+    Test:
+      type: object
+      additionalProperties: false
+      properties:
+        stdin:
+          type: string
+          description: Input of the program
+        expected:
+          type: string
+          description: Expected output. Without it, the output is not compared.
+    Options:
+      type: object
+      additionalProperties: false
+      properties:
+        args:
+          $ref: "#/components/schemas/Args"
+        limits:
+          $ref: "#/components/schemas/Limits"
+    Args:
+      type: array
+      maxItems: 64
+      items:
+        type: string
+        maxLength: 4096
+    Limits:
+      type: object
+      additionalProperties: false
+      description: |
+        Omitted limits use the defaults of the language. The maximum values are server settings, listed by `/v1/languages`.
+      properties:
+        time_ms:
+          type: integer
+          minimum: 100
+          description: CPU time of all processes. Real time is limited to this value plus one second.
+        memory_mb:
+          type: integer
+          minimum: 16
+          description: Memory of all processes and the files they write
+        processes:
+          type: integer
+          minimum: 1
+          description: Processes and threads
+        output_kb:
+          type: integer
+          minimum: 1
+          description: Size of stdout and of stderr. Multiplied by the number of tests, at most 8192.
+    Status:
+      type: string
+      description: |
+        - `ok`: exit code 0, and the output matches or was not compared
+        - `output_mismatch`: exit code 0, but different output
+        - `runtime_error`: any other exit code, or a crash
+        - `time_limit`, `memory_limit`, `output_limit`: stopped at the limit
+        - `compile_error`: the compile step failed, see `compile.status`
+      enum: [ok, output_mismatch, compile_error, runtime_error, time_limit, memory_limit, output_limit]
+    RunResponse:
+      type: object
+      required: [status, tests]
+      properties:
+        status:
+          description: First status that is not `ok`
+          $ref: "#/components/schemas/Status"
+        compile:
+          description: Result of the compile step, for compiled languages only
+          $ref: "#/components/schemas/CommandResult"
+        tests:
+          type: array
+          description: Results in the order of the request. Empty after a compile error.
+          items:
+            $ref: "#/components/schemas/CommandResult"
+    CommandResult:
+      type: object
+      required: [status, exit_code, stdout, stderr, cpu_ms, wall_ms, memory_kb]
+      properties:
+        status:
+          $ref: "#/components/schemas/Status"
+        match:
+          type: string
+          enum: [exact, whitespace, none]
+          description: |
+            Result of the output comparison, independent of the status. `whitespace` means that only whitespace at the start or end differs.
+        exit_code:
+          type: integer
+        stdout:
+          type: string
+          description: Bytes that are not valid UTF-8 are replaced with U+FFFD.
+        stderr:
+          type: string
+        cpu_ms:
+          type: integer
+          description: Used CPU time
+        wall_ms:
+          type: integer
+          description: Elapsed real time
+        memory_kb:
+          type: integer
+          description: Highest memory use, including the sandbox
+    LanguagesResponse:
+      type: object
+      required: [languages, max_limits]
+      properties:
+        languages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Language"
+        max_limits:
+          $ref: "#/components/schemas/Limits"
+    Language:
+      type: object
+      required: [id, name, version, source_name, run_limits]
+      properties:
+        id:
+          type: string
+          examples: [py3]
+        name:
+          type: string
+          examples: [Python 3]
+        version:
+          type: string
+          examples: [Python 3.11.2]
+        source_name:
+          type: string
+          description: Default file name of the source
+          examples: [main.py]
+        compile_limits:
+          description: Default limits of the compile step, for compiled languages only
+          $ref: "#/components/schemas/Limits"
+        run_limits:
+          description: Default limits of the program
+          $ref: "#/components/schemas/Limits"
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/Error"
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_json, invalid_request, unauthorized, length_required, too_large, busy, cancelled, internal]
+        field:
+          type: string
+          description: Location of the invalid value, for `invalid_request` only
+        message:
+          type: string
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
