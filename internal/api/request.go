@@ -174,7 +174,7 @@ func (s *Server) parseVerify(req verifyRequest) (engine.VerifyRequest, error) {
 		return none, err
 	}
 	if pack.Compile != nil {
-		return none, invalid("language", "%q cannot run evaluator scripts because it needs compiling", pack.ID)
+		return none, invalid("language", "%q cannot run a harness because it needs compiling", pack.ID)
 	}
 	if req.Script == "" {
 		return none, invalid("script", "is required")

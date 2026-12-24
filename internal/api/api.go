@@ -295,7 +295,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusServiceUnavailable, "cancelled", "", "the request was cancelled")
 	default:
 		slog.Error("request failed", "path", r.URL.Path, "error", err)
-		writeError(w, http.StatusInternalServerError, "internal", "", "sandbox failure, unrelated to the submitted code")
+		writeError(w, http.StatusInternalServerError, "internal", "", "sandbox failure, unrelated to the executed code")
 	}
 }
 

@@ -131,7 +131,7 @@ func TestRejects(t *testing.T) {
 		{"file is also a folder", "/v1/run", run(`,"files":[{"name":"a"},{"name":"a/b"}]`), "both a file and a folder"},
 		{"bad base64", "/v1/run", run(`,"files":[{"name":"a","content":"*","encoding":"base64"}]`), "not valid base64"},
 		{"compile options without compiler", "/v1/run", `{"language":"py3","source":"x","tests":[{}],"compile":{"args":["x"]}}`, `"field":"compile"`},
-		{"evaluator needs compiling", "/v1/verify", `{"language":"c","script":"x"}`, `"field":"language"`},
+		{"harness needs compiling", "/v1/verify", `{"language":"c","script":"x"}`, `"field":"language"`},
 		{"no script", "/v1/verify", `{"language":"py3"}`, `"field":"script"`},
 	}
 	for _, tt := range tests {
