@@ -17,6 +17,7 @@ services:
     cap_add: [SYS_ADMIN, SETUID, SETGID, SETFCAP, CHOWN]
     security_opt:
       - seccomp=unconfined
+      - apparmor=unconfined
       - writable-cgroups=true
     cpus: 4
     mem_limit: 4g
