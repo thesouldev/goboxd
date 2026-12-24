@@ -1,0 +1,7 @@
+name: Lua
+source: main.lua
+version: [lua5.4, -v]
+run:
+  command: [lua5.4, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
