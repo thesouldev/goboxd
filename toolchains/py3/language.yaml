@@ -1,0 +1,7 @@
+name: Python 3
+source: main.py
+version: [python3, --version]
+run:
+  command: [python3, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
