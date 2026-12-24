@@ -41,3 +41,15 @@ Commands are executed without a shell. Supported placeholders:
 | `{args}` | Arguments from the request, one entry each |
 | `{memory_mb}` | Memory limit in MB |
 | `{heap_mb}` | 75% of the memory limit, for runtimes with a managed heap |
+
+## install.sh
+
+Executed as root on Debian during the image build.
+
+| Function | Purpose |
+|---|---|
+| `apt_install PACKAGE...` | Installs Debian packages |
+| `fetch URL SHA256 FILE` | Downloads a file and verifies its checksum |
+| `by_arch AMD64 ARM64` | Prints the value for the build architecture |
+
+Compiler caches must be created here, because sandboxes have no persistent storage. `toolchains/go` is an example.
