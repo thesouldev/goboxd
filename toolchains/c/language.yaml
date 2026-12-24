@@ -1,0 +1,10 @@
+name: C
+source: main.c
+version: [gcc, --version]
+compile:
+  command: [gcc, -O2, -o, main, "{source}", "{args}", -lm]
+  limits:
+    time_ms: 5000
+    memory_mb: 512
+run:
+  command: [./main, "{args}"]
