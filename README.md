@@ -66,7 +66,8 @@ A full build takes several minutes. `make build LANGUAGES="c py3"` builds a subs
 
 ## Documentation
 
-- [Wiki](https://github.com/thesouldev/goboxd/wiki): architecture, API, security and operations
+- [Wiki](https://github.com/thesouldev/goboxd/wiki): architecture, security and operations
+- [API reference](https://thesouldev.github.io/goboxd/): endpoints, generated from [openapi.yaml](api/openapi.yaml)
 - [Development guide](docs/development.md): build, test and contribute
 
 ## Contributing
