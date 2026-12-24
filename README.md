@@ -54,16 +54,6 @@ make lint         # run static analysis
 make bench        # measure the cost of gVisor
 ```
 
-## Project structure
-
-```
-.
-├── cmd/goboxd/   binary entry point
-├── internal/     private application packages
-├── docs/         api, languages, security, benchmarks, architecture
-└── tests/        integration tests
-```
-
 ## Contributing
 
 Contributions are welcome. Open an issue to discuss substantial changes before sending a pull request.
