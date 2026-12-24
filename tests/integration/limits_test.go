@@ -79,3 +79,16 @@ func TestCompileLimits(t *testing.T) {
 		t.Errorf("large compile: %s, exit %d, %s", got.Status, got.ExitCode, got.Stderr)
 	}
 }
+
+func TestOutputLimit(t *testing.T) {
+	const program = "import sys; sys.stdout.write('x' * int(input()))"
+	if got := runCode(t, "py3", program, "10240", object{"output_kb": 10}); got.Status != "ok" || len(got.Stdout) != 10240 {
+		t.Errorf("exactly the limit: %s with %d bytes", got.Status, len(got.Stdout))
+	}
+	if got := runCode(t, "py3", program, "10241", object{"output_kb": 10}); got.Status != "output_limit" || len(got.Stdout) != 10240 {
+		t.Errorf("one byte over: %s with %d bytes", got.Status, len(got.Stdout))
+	}
+	if got := runCode(t, "py3", "while True: print('x' * 1000)", "", object{"output_kb": 10}); got.Status != "output_limit" {
+		t.Errorf("endless output: %s", got.Status)
+	}
+}
