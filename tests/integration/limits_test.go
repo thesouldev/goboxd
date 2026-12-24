@@ -53,3 +53,29 @@ int main(void) {
 		}
 	}
 }
+
+func TestCompileLimits(t *testing.T) {
+	compile := func(source string, limits object) *command {
+		var result runResult
+		post(t, "/v1/run", object{
+			"language": "c", "source": source, "compile": object{"limits": limits}, "tests": []object{{}},
+		}, &result)
+		if result.Status != "compile_error" || len(result.Tests) != 0 {
+			t.Fatalf("result = %+v", result)
+		}
+		return result.Compile
+	}
+	// Macro expansion grows exponentially.
+	var macros strings.Builder
+	macros.WriteString("#define A0 x+x\n")
+	for i := 1; i < 40; i++ {
+		fmt.Fprintf(&macros, "#define A%d A%d+A%d\n", i, i-1, i-1)
+	}
+	macros.WriteString("int main(int x, char **y) { return A39; }")
+	if got := compile(macros.String(), object{"time_ms": 1000, "memory_mb": 1024}); got.Status != "time_limit" || got.CPUMS > 1250 {
+		t.Errorf("slow compile: %s after %d ms", got.Status, got.CPUMS)
+	}
+	if got := compile(macros.String(), object{"time_ms": 20000, "memory_mb": 64}); got.Status != "memory_limit" {
+		t.Errorf("large compile: %s, exit %d, %s", got.Status, got.ExitCode, got.Stderr)
+	}
+}
