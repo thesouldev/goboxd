@@ -64,3 +64,38 @@ if len(pids) > 1: print("BAD processes", pids)`,
 		})
 	}
 }
+
+// TestExhaustion runs programs that exhaust one resource each and verifies that
+// the server remains available.
+func TestExhaustion(t *testing.T) {
+	tests := map[string]struct {
+		language, source string
+		want             []string
+	}{
+		"fork bomb":     {"c", "#include <unistd.h>\nint main(void) { for (;;) fork(); }", []string{"time_limit", "memory_limit"}},
+		"process limit": {"c", "#include <stdlib.h>\n#include <unistd.h>\nint main(void) {\n    int n = 1;\n    for (;; n++) {\n        int pid = fork();\n        if (pid == 0) pause();\n        if (pid < 0) _exit(n == 64 ? 0 : 1);\n    }\n}", []string{"ok"}},
+		"disk":          {"py3", "f = open('/work/big', 'wb')\nwhile True: f.write(b'x' * (1 << 20))", []string{"memory_limit", "runtime_error"}},
+		"temp disk":     {"py3", "f = open('/tmp/big', 'wb')\nwhile True: f.write(b'x' * (1 << 20))", []string{"memory_limit", "runtime_error"}},
+		"small files":   {"py3", "i = 0\nwhile True:\n    open(f'/work/{i}', 'w').close()\n    i += 1", []string{"memory_limit", "runtime_error", "time_limit"}},
+		"descriptors":   {"py3", "f = []\nwhile True: f.append(open('/etc/passwd'))", []string{"runtime_error"}},
+		"stopped":       {"py3", "import os, signal\nos.kill(os.getpid(), signal.SIGSTOP)", []string{"time_limit", "ok", "runtime_error"}},
+		"ignore term":   {"py3", "import signal\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\nwhile True: pass", []string{"time_limit"}},
+	}
+	t.Cleanup(func() {
+		status, _, data, err := request(context.Background(), http.MethodPost, "/v1/run", object{
+			"language": "py3", "source": "print(1)", "tests": []object{{"expected": "1\n"}},
+		})
+		if err != nil || status != http.StatusOK || !strings.Contains(string(data), `"status":"ok"`) {
+			t.Errorf("server is unhealthy afterwards: %d %s %v", status, data, err)
+		}
+	})
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got := runCode(t, tt.language, tt.source, "", object{"time_ms": 3000})
+			if !strings.Contains(" "+strings.Join(tt.want, " ")+" ", " "+got.Status+" ") {
+				t.Errorf("status = %s, want one of %v: %+v", got.Status, tt.want, got)
+			}
+		})
+	}
+}
