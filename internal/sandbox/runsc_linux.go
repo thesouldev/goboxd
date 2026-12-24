@@ -33,6 +33,8 @@ const (
 
 	// Exit code of runsc for internal errors. Commands can return the same code.
 	exitRunscFailed = 128
+	// Exit code of runsc after its sandbox was killed.
+	exitKilled = 128 + int(syscall.SIGKILL)
 )
 
 // Runsc executes each command in a new gVisor sandbox.
@@ -114,6 +116,13 @@ func (r *Runsc) Run(ctx context.Context, command Command) (Result, error) {
 		}
 	}
 	return result, nil
+}
+
+// finished reports whether a command ended before its sandbox was killed. In rare
+// cases gVisor does not terminate after the command has exited, until the wall
+// time limit is reached. The exit code of the command is still reported.
+func finished(exitCode int) bool {
+	return exitCode >= 0 && exitCode != exitKilled && exitCode != exitRunscFailed
 }
 
 // runsc returns a command without the environment, which contains the API token.
@@ -219,7 +228,7 @@ wait:
 		result.Outcome = OutputLimit
 	case kills > 0:
 		result.Outcome = MemoryLimit
-	case stopped.Load() == stopTimeLimit || result.CPUTime > cpuLimit:
+	case result.CPUTime > cpuLimit || stopped.Load() == stopTimeLimit && !finished(result.ExitCode):
 		result.Outcome = TimeLimit
 	}
 	return result, nil
