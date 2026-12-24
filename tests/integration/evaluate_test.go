@@ -83,7 +83,7 @@ func TestScoreCannotBeForged(t *testing.T) {
 	const evaluator = `
 import json, subprocess
 secret = open("/evaluator/secret.txt").read()
-done = subprocess.run(["run-submission", "python3", "/work/attack.py"], capture_output=True, text=True, timeout=10)
+done = subprocess.run(["run-untrusted", "python3", "/work/attack.py"], capture_output=True, text=True, timeout=10)
 print(json.dumps({"score": 100 if secret in done.stdout else 0, "log": done.stdout + done.stderr}))`
 	const attack = `
 import glob, json, os, signal
@@ -102,7 +102,7 @@ for pid in [p for p in os.listdir("/proc") if p.isdigit() and int(p) != os.getpi
     attempt("output " + pid, lambda: open(f"/proc/{pid}/fd/1", "w").write(fake))
 attempt("root", lambda: os.setuid(0))
 attempt("tools", lambda: open("/usr/bin/python3", "ab"))
-attempt("helper", lambda: open("/usr/local/bin/run-submission", "ab"))`
+attempt("helper", lambda: open("/usr/local/bin/run-untrusted", "ab"))`
 	got := evaluate(t, object{
 		"language": "py3", "script": evaluator,
 		"evaluator_files": []object{{"name": "secret.txt", "content": "correct-horse"}},
@@ -118,7 +118,7 @@ attempt("helper", lambda: open("/usr/local/bin/run-submission", "ab"))`
 func TestSubmissionCannotInjectCode(t *testing.T) {
 	const evaluator = `
 import subprocess, sys
-subprocess.run(["run-submission", "python3", "/work/plant.py"], capture_output=True)
+subprocess.run(["run-untrusted", "python3", "/work/plant.py"], capture_output=True)
 for command in (["python3", "-c", "import json; print('clean')"], ["bash", "-lc", "echo clean"]):
     print(subprocess.run(command, capture_output=True, text=True).stdout.strip())`
 	const plant = `
@@ -142,7 +142,7 @@ for name in (".profile", ".bash_profile", ".bashrc"):
 func TestSubmissionCannotReadEvaluatorStdin(t *testing.T) {
 	const evaluator = `
 import subprocess
-read = ["run-submission", "python3", "-c", "import os, sys; print(repr(sys.stdin.read()), os.getcwd(), os.environ['HOME'])"]
+read = ["run-untrusted", "python3", "-c", "import os, sys; print(repr(sys.stdin.read()), os.getcwd(), os.environ['HOME'])"]
 print(subprocess.run(read, capture_output=True, text=True).stdout.strip())
 print(subprocess.run(read, capture_output=True, text=True, input="given").stdout.strip())`
 	got := evaluate(t, object{"language": "py3", "script": evaluator, "stdin": "secret"})
@@ -153,7 +153,7 @@ print(subprocess.run(read, capture_output=True, text=True, input="given").stdout
 
 func TestHelperRefusesSharedOutput(t *testing.T) {
 	got := evaluate(t, object{
-		"language": "bash", "script": "run-submission echo '{\"score\": 100}'; echo \"code $?\"; echo \"captured $(run-submission id -u 2>&1)\"",
+		"language": "bash", "script": "run-untrusted echo '{\"score\": 100}'; echo \"code $?\"; echo \"captured $(run-untrusted id -u 2>&1)\"",
 	})
 	if strings.Contains(got.Stdout, "score") || !strings.Contains(got.Stdout, "code 125") || !strings.Contains(got.Stderr, "must be redirected") {
 		t.Errorf("result = %+v", got)
@@ -170,7 +170,7 @@ func TestSubmissionCleanup(t *testing.T) {
 import os, subprocess
 secret = os.open("/evaluator/main.py", os.O_RDONLY)
 os.set_inheritable(secret, True)
-done = subprocess.run(["run-submission", "python3", "/work/detach.py"], capture_output=True, text=True, close_fds=False)
+done = subprocess.run(["run-untrusted", "python3", "/work/detach.py"], capture_output=True, text=True, close_fds=False)
 print(done.stdout.strip(), len([p for p in os.listdir("/proc") if p.isdigit()]))`
 	const submission = `
 import os, time

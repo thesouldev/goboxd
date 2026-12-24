@@ -1,4 +1,4 @@
-// Command run-submission executes untrusted code as an unprivileged user inside
+// Command run-untrusted executes untrusted code as an unprivileged user inside
 // an evaluator sandbox, isolated from the evaluator's files and output.
 package main
 
@@ -30,7 +30,7 @@ const (
 
 func main() {
 	if len(os.Args) < 2 {
-		refuse("usage: run-submission command [args]")
+		refuse("usage: run-untrusted command [args]")
 	}
 	for fd := 1; fd <= 2; fd++ {
 		if sharesOutput(fd) {
@@ -126,6 +126,6 @@ func sameFile(fd, evaluatorFD int) bool {
 }
 
 func refuse(message string) {
-	fmt.Fprintln(os.Stderr, "run-submission:", message)
+	fmt.Fprintln(os.Stderr, "run-untrusted:", message)
 	os.Exit(exitRefused)
 }

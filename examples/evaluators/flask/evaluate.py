@@ -22,7 +22,7 @@ def wait_until_up(app):
 
 
 app = subprocess.Popen(
-    ["run-submission", "flask", "--app", "/work/app.py", "run"],
+    ["run-untrusted", "flask", "--app", "/work/app.py", "run"],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
 )
 wait_until_up(app)

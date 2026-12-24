@@ -136,7 +136,7 @@ open("/work/main.py", "w").write("print('changed')")`
 func TestHostileWorkspace(t *testing.T) {
 	const evaluator = `
 import os, subprocess
-print(subprocess.run(["run-submission", "bash", "/work/hostile.sh"], capture_output=True, text=True).returncode)`
+print(subprocess.run(["run-untrusted", "bash", "/work/hostile.sh"], capture_output=True, text=True).returncode)`
 	const hostile = `
 ln -s /etc/passwd link
 ln -s /proc/self/environ environ

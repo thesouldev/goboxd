@@ -23,7 +23,7 @@ expected = psql("-f", "/evaluator/answer.sql")
 
 # Query files can contain shell commands, so psql runs unprivileged.
 submission = subprocess.run(
-    ["run-submission", "psql", "-X", "-v", "ON_ERROR_STOP=1", "-qtA", "-f", "/work/query.sql"],
+    ["run-untrusted", "psql", "-X", "-v", "ON_ERROR_STOP=1", "-qtA", "-f", "/work/query.sql"],
     capture_output=True, text=True, timeout=10,
     env={
         "PATH": os.environ["PATH"], "PGHOST": os.environ["PGHOST"], "PGPORT": os.environ["PGPORT"],

@@ -50,7 +50,7 @@ ARG LANGUAGES=""
 COPY toolchains /toolchains
 COPY --from=extra-toolchains / /toolchains/
 RUN /toolchains/install.sh ${LANGUAGES}
-COPY --from=build /out/run-submission /usr/local/bin/run-submission
+COPY --from=build /out/run-untrusted /usr/local/bin/run-untrusted
 
 # Image stage: read-only EROFS image of the root file system
 FROM ${DEBIAN_IMAGE} AS image
