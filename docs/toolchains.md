@@ -64,3 +64,15 @@ Compiler caches must be created here, because sandboxes have no persistent stora
 | `memory` | Allocates memory without limit |
 
 `make integration` runs all four programs for every installed language.
+
+## Selecting toolchains
+
+```sh
+make build LANGUAGES="c py3"
+```
+
+Toolchains from another directory are added with a named build context:
+
+```sh
+docker build --build-context extra-toolchains=./my-toolchains -t goboxd .
+```
