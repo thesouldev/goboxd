@@ -187,3 +187,29 @@ for _ in range(3):
 		t.Errorf("result = %+v", got)
 	}
 }
+
+func TestEvaluatorIsIsolated(t *testing.T) {
+	const script = `
+import os, socket
+try:
+    socket.create_connection(("1.1.1.1", 53), 1)
+    print("BAD network")
+except OSError: pass
+print(sorted(os.listdir("/work")), sorted(os.listdir("/evaluator")), len(open("/work/a.zip", "rb").read()))
+open("/usr/bin/changed", "w").write("x")
+open("/work/left", "w").write("x")
+if len(os.listdir("/evaluator")) and "TOKEN" in str(os.environ): print("BAD environment")`
+	for range 2 {
+		got := evaluate(t, object{
+			"language": "py3", "script": script,
+			"files": []object{{"name": "a.zip", "content": "UEsFBg==", "encoding": "base64"}},
+		})
+		if got.Status != "ok" || got.Stdout != "['a.zip'] ['main.py'] 4\n" {
+			t.Errorf("result = %+v", got)
+		}
+	}
+	got := evaluate(t, object{"language": "py3", "script": "import sys; print(sys.argv[1:], input())", "args": []string{"question.txt"}, "stdin": "seed"})
+	if got.Stdout != "['question.txt'] seed\n" {
+		t.Errorf("arguments: %+v", got)
+	}
+}
