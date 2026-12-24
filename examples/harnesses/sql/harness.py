@@ -1,4 +1,6 @@
-"""Evaluates /work/query.sql against the result of a reference query."""
+"""
+Verifies /work/query.sql against the result of a reference query.
+"""
 import json
 import os
 import subprocess
@@ -22,7 +24,7 @@ psql("-c", "CREATE ROLE reader LOGIN PASSWORD 'reader'; GRANT SELECT ON ALL TABL
 expected = psql("-f", "/harness/reference.sql")
 
 # Query files can contain shell commands, so psql runs unprivileged.
-submission = subprocess.run(
+result = subprocess.run(
     ["run-untrusted", "psql", "-X", "-v", "ON_ERROR_STOP=1", "-qtA", "-f", "/work/query.sql"],
     capture_output=True, text=True, timeout=10,
     env={
@@ -30,5 +32,5 @@ submission = subprocess.run(
         "PGDATABASE": os.environ["PGDATABASE"], "PGUSER": "reader", "PGPASSWORD": "reader",
     },
 )
-passed = submission.returncode == 0 and submission.stdout == expected
-print(json.dumps({"score": 100 if passed else 0, "error": submission.stderr[:500]}))
+passed = result.returncode == 0 and result.stdout == expected
+print(json.dumps({"passed": int(passed), "total": 1, "error": result.stderr[:500]}))

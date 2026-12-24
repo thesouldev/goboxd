@@ -1,4 +1,6 @@
-"""Evaluates the Flask application in /work/app.py over HTTP."""
+"""
+Verifies the Flask application in /work/app.py over HTTP.
+"""
 import json
 import subprocess
 import time
@@ -26,11 +28,12 @@ app = subprocess.Popen(
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
 )
 wait_until_up(app)
-score = 0
-for path, expected in [("/", "home"), ("/add/2/3", "5")]:
+checks = [("/", "home"), ("/add/2/3", "5")]
+passed = 0
+for path, expected in checks:
     try:
-        score += 50 if get(path) == expected else 0
+        passed += get(path) == expected
     except OSError:
         pass
 app.terminate()
-print(json.dumps({"score": score}))
+print(json.dumps({"passed": passed, "total": len(checks)}))
