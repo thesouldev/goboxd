@@ -37,7 +37,7 @@ func score(t *testing.T, got command) int {
 	return *result.Score
 }
 
-func TestExampleEvaluators(t *testing.T) {
+func TestExampleHarnesses(t *testing.T) {
 	sql := func(query string) object {
 		return object{
 			"language": "py3-web", "script": example(t, "sql/harness.py"),
@@ -188,7 +188,7 @@ for _ in range(3):
 	}
 }
 
-func TestEvaluatorIsIsolated(t *testing.T) {
+func TestHarnessIsIsolated(t *testing.T) {
 	const script = `
 import os, socket
 try:
