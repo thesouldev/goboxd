@@ -99,3 +99,16 @@ func TestExhaustion(t *testing.T) {
 		})
 	}
 }
+
+// TestCompilerCannotReadHostFiles includes a host file in the source.
+func TestCompilerCannotReadHostFiles(t *testing.T) {
+	source := `
+#include <stdio.h>
+#include "/etc/hostname"
+int main(void) { return 0; }`
+	var result runResult
+	post(t, "/v1/run", object{"language": "c", "source": source, "tests": []object{{}}}, &result)
+	if strings.Contains(result.Compile.Stderr, "goboxd") {
+		t.Errorf("the compiler read a host file: %s", result.Compile.Stderr)
+	}
+}
