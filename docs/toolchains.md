@@ -53,3 +53,14 @@ Executed as root on Debian during the image build.
 | `by_arch AMD64 ARM64` | Prints the value for the build architecture |
 
 Compiler caches must be created here, because sandboxes have no persistent storage. `toolchains/go` is an example.
+
+## testdata
+
+| Program | Required behaviour |
+|---|---|
+| `echo` | Reads a name from stdin and prints `hello <name>` |
+| `broken` | Fails to compile, or fails at run time if there is no compile step |
+| `loop` | Runs forever |
+| `memory` | Allocates memory without limit |
+
+`make integration` runs all four programs for every installed language.
