@@ -12,7 +12,7 @@ linters:
     - unconvert
   exclusions:
     rules:
-      # The test URL comes from our own compose file.
+      # The test URL is defined in docker-compose.yml.
       - path: _test\.go
         linters: [gosec]
         text: G704
