@@ -1,0 +1,7 @@
+name: Python 2
+source: main.py
+version: [python2.7, --version]
+run:
+  command: [python2.7, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
