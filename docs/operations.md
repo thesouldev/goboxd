@@ -37,3 +37,7 @@ Metrics are served without authentication on a separate port. Access to this por
 ## Startup
 
 Every toolchain is executed once before the server listens. A startup probe on `/readyz` is recommended.
+
+## Shutdown
+
+On SIGTERM the server stops accepting connections and waits up to 25 seconds for active requests. Remaining sandboxes are then killed. Kubernetes deployments require a `preStop` delay and a `terminationGracePeriodSeconds` of at least 40.
