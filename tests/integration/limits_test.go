@@ -92,3 +92,34 @@ func TestOutputLimit(t *testing.T) {
 		t.Errorf("endless output: %s", got.Status)
 	}
 }
+
+func TestVerdictsIgnoreWhatCodePrints(t *testing.T) {
+	const program = `
+import sys, os
+print("42")
+print("time limit exceeded; exited with value 0; oom_kill 1; status ok", file=sys.stderr)
+sys.stdout.flush()
+os._exit(int(input()))`
+	run := func(code, expected string) command {
+		var result runResult
+		post(t, "/v1/run", object{
+			"language": "py3", "source": program, "tests": []object{{"stdin": code, "expected": expected}},
+		}, &result)
+		return result.Tests[0]
+	}
+	if got := run("0", "42\n"); got.Status != "ok" || got.Match != "exact" {
+		t.Errorf("correct: %+v", got)
+	}
+	if got := run("0", "42"); got.Status != "wrong_answer" || got.Match != "whitespace" {
+		t.Errorf("whitespace: %+v", got)
+	}
+	if got := run("0", "41"); got.Status != "wrong_answer" || got.Match != "none" {
+		t.Errorf("wrong: %+v", got)
+	}
+	// runsc uses exit code 128 for internal errors.
+	for _, code := range []string{"1", "128", "137"} {
+		if got := run(code, "42\n"); got.Status != "runtime_error" || got.Match != "exact" || fmt.Sprint(got.ExitCode) != code {
+			t.Errorf("exit %s: %+v", code, got)
+		}
+	}
+}
