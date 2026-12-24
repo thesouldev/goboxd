@@ -22,3 +22,15 @@ gVisor applies its own seccomp filter to the processes that handle untrusted cod
 ## User namespaces
 
 The launcher runs as root in the container. A pod user namespace (`hostUsers: false` in Kubernetes) makes that root an unprivileged user on the node. gVisor then needs `--device-cgroup=best-effort`, because the kernel refuses device filters there. Verified in an emulated pod including memory limits, not verified on a cluster.
+
+## Sandbox restrictions
+
+| Resource | Access |
+|---|---|
+| Network | Loopback only |
+| Files | Reads the toolchains. Writes to `/work`, `/tmp` and `/dev/shm`, in memory and counted against its limit |
+| Users | UID 65534 without capabilities. Evaluator scripts run as root inside their sandbox |
+| Environment | `PATH`, `HOME` and `LANG` |
+| Other sandboxes | Not visible. Each request uses separate host user IDs |
+
+`tests/integration/escape_test.go` verifies these restrictions.
