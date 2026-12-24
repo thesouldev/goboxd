@@ -162,3 +162,28 @@ func TestHelperRefusesSharedOutput(t *testing.T) {
 		t.Errorf("captured output should work: %+v", got)
 	}
 }
+
+// TestSubmissionCleanup verifies the termination of detached processes and the
+// isolation of the evaluator's file descriptors.
+func TestSubmissionCleanup(t *testing.T) {
+	const evaluator = `
+import os, subprocess
+secret = os.open("/evaluator/main.py", os.O_RDONLY)
+os.set_inheritable(secret, True)
+done = subprocess.run(["run-submission", "python3", "/work/detach.py"], capture_output=True, text=True, close_fds=False)
+print(done.stdout.strip(), len([p for p in os.listdir("/proc") if p.isdigit()]))`
+	const submission = `
+import os, time
+print(sorted(int(fd) for fd in os.listdir("/proc/self/fd"))[:-1], flush=True)
+for _ in range(3):
+    if os.fork() == 0:
+        os.setsid()
+        if os.fork() == 0: time.sleep(60)
+        os._exit(0)`
+	got := evaluate(t, object{
+		"language": "py3", "script": evaluator, "files": []object{{"name": "detach.py", "content": submission}},
+	})
+	if got.Status != "ok" || got.Stdout != "[0, 1, 2] 1\n" || got.WallMS > 5000 {
+		t.Errorf("result = %+v", got)
+	}
+}
