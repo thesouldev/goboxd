@@ -112,3 +112,21 @@ int main(void) { return 0; }`
 		t.Errorf("the compiler read a host file: %s", result.Compile.Stderr)
 	}
 }
+
+// TestRunsAreIsolated verifies that file changes do not persist between tests.
+func TestRunsAreIsolated(t *testing.T) {
+	const source = `
+import glob, os
+print(sorted(glob.glob("/work/*") + glob.glob("/tmp/*") + glob.glob("/dev/shm/*")))
+for folder in ["/work", "/tmp", "/dev/shm"]: open(folder + "/left", "w").write("x")
+open("/work/main.py", "w").write("print('changed')")`
+	tests := make([]object, 6)
+	for i := range tests {
+		tests[i] = object{"expected": "['/work/main.py']\n"}
+	}
+	var result runResult
+	post(t, "/v1/run", object{"language": "py3", "source": source, "tests": tests}, &result)
+	if result.Status != "ok" {
+		t.Errorf("result = %+v", result)
+	}
+}
