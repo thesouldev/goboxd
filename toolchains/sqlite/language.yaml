@@ -1,0 +1,5 @@
+name: SQLite
+source: main.sql
+version: [sqlite3, --version]
+run:
+  command: [sqlite3, -batch, -bail, "{args}", ":memory:", ".read {source}"]
