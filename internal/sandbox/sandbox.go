@@ -50,7 +50,7 @@ const (
 // WorkDir and PrivateDir are the mount points of the workspace files.
 const (
 	WorkDir    = "/work"
-	PrivateDir = "/evaluator"
+	PrivateDir = "/harness"
 )
 
 // Command describes one program execution.

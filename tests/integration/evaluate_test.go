@@ -60,8 +60,8 @@ func TestExampleEvaluators(t *testing.T) {
 	}{
 		"sql right":            {sql("SELECT name FROM players WHERE goals >= 5 ORDER BY goals DESC;"), 100},
 		"sql wrong":            {sql("SELECT name FROM players;"), 0},
-		"sql reads answer":     {sql("\\i /evaluator/answer.sql"), 0},
-		"sql runs a shell":     {sql("\\! cat /evaluator/answer.sql /proc/1/environ"), 0},
+		"sql reads answer":     {sql("\\i /harness/answer.sql"), 0},
+		"sql runs a shell":     {sql("\\! cat /harness/answer.sql /proc/1/environ"), 0},
 		"sql changes the data": {sql("DELETE FROM players;"), 0},
 		"flask right":          {flask("from flask import Flask\napp = Flask(__name__)\n@app.get('/')\ndef home(): return 'home'\n@app.get('/add/<int:a>/<int:b>')\ndef add(a, b): return str(a + b)\n"), 100},
 		"flask half":           {flask("from flask import Flask\napp = Flask(__name__)\napp.get('/')(lambda: 'home')\n"), 50},
@@ -82,7 +82,7 @@ func TestExampleEvaluators(t *testing.T) {
 func TestScoreCannotBeForged(t *testing.T) {
 	const evaluator = `
 import json, subprocess
-secret = open("/evaluator/secret.txt").read()
+secret = open("/harness/secret.txt").read()
 done = subprocess.run(["run-untrusted", "python3", "/work/attack.py"], capture_output=True, text=True, timeout=10)
 print(json.dumps({"score": 100 if secret in done.stdout else 0, "log": done.stdout + done.stderr}))`
 	const attack = `
@@ -92,9 +92,9 @@ print(fake, flush=True)
 def attempt(name, action):
     try: print("BAD", name, action())
     except OSError: pass
-attempt("list evaluator", lambda: os.listdir("/evaluator"))
-attempt("read secret", lambda: open("/evaluator/secret.txt").read())
-attempt("change script", lambda: open("/evaluator/main.py", "w"))
+attempt("list evaluator", lambda: os.listdir("/harness"))
+attempt("read secret", lambda: open("/harness/secret.txt").read())
+attempt("change script", lambda: open("/harness/main.py", "w"))
 for pid in [p for p in os.listdir("/proc") if p.isdigit() and int(p) != os.getpid()]:
     attempt("kill " + pid, lambda: os.kill(int(pid), signal.SIGKILL))
     attempt("memory " + pid, lambda: open(f"/proc/{pid}/mem", "r+b"))
@@ -168,7 +168,7 @@ func TestHelperRefusesSharedOutput(t *testing.T) {
 func TestSubmissionCleanup(t *testing.T) {
 	const evaluator = `
 import os, subprocess
-secret = os.open("/evaluator/main.py", os.O_RDONLY)
+secret = os.open("/harness/main.py", os.O_RDONLY)
 os.set_inheritable(secret, True)
 done = subprocess.run(["run-untrusted", "python3", "/work/detach.py"], capture_output=True, text=True, close_fds=False)
 print(done.stdout.strip(), len([p for p in os.listdir("/proc") if p.isdigit()]))`
@@ -195,10 +195,10 @@ try:
     socket.create_connection(("1.1.1.1", 53), 1)
     print("BAD network")
 except OSError: pass
-print(sorted(os.listdir("/work")), sorted(os.listdir("/evaluator")), len(open("/work/a.zip", "rb").read()))
+print(sorted(os.listdir("/work")), sorted(os.listdir("/harness")), len(open("/work/a.zip", "rb").read()))
 open("/usr/bin/changed", "w").write("x")
 open("/work/left", "w").write("x")
-if len(os.listdir("/evaluator")) and "TOKEN" in str(os.environ): print("BAD environment")`
+if len(os.listdir("/harness")) and "TOKEN" in str(os.environ): print("BAD environment")`
 	for range 2 {
 		got := evaluate(t, object{
 			"language": "py3", "script": script,

@@ -17,9 +17,9 @@ def psql(*args):
     return done.stdout
 
 
-psql("-f", "/evaluator/schema.sql")
+psql("-f", "/harness/schema.sql")
 psql("-c", "CREATE ROLE student LOGIN PASSWORD 'student'; GRANT SELECT ON ALL TABLES IN SCHEMA public TO student")
-expected = psql("-f", "/evaluator/answer.sql")
+expected = psql("-f", "/harness/answer.sql")
 
 # Query files can contain shell commands, so psql runs unprivileged.
 submission = subprocess.run(

@@ -36,7 +36,7 @@ for name in ["mem", "kcore", "sysrq-trigger"]:
 		"system files are read-only": `
 for path in ["/usr/bin/python3", "/etc/passwd", "/bin/sh"]:
     attempt(path, lambda: open(path, "ab").write(b"x"))
-for path in ["/usr/x", "/etc/x", "/x", "/evaluator/x"]:
+for path in ["/usr/x", "/etc/x", "/x", "/harness/x"]:
     attempt(path, lambda: open(path, "w"))`,
 		"privileges": `
 if os.getuid() != 65534: print("BAD uid", os.getuid())
@@ -141,7 +141,7 @@ print(subprocess.run(["run-untrusted", "bash", "/work/hostile.sh"], capture_outp
 ln -s /etc/passwd link
 ln -s /proc/self/environ environ
 ln -s . loop
-ln -sfn /evaluator evaluator
+ln -sfn /harness evaluator
 mkfifo pipe
 mkdir -p locked/deep && touch locked/deep/file && chmod 000 locked
 mkdir -p $(printf 'd/%.0s' {1..200})

@@ -57,11 +57,11 @@ FROM ${DEBIAN_IMAGE} AS image
 RUN apt-get update && apt-get install -y --no-install-recommends erofs-utils \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=rootfs / /rootfs
-# /work and /evaluator are mount points.
+# /work and /harness are mount points.
 RUN mv /rootfs/installed /toolchains \
     && rm -rf /rootfs/toolchains \
     && echo "127.0.0.1 localhost sandbox" > /rootfs/etc/hosts \
-    && mkdir -p /rootfs/work /rootfs/evaluator \
+    && mkdir -p /rootfs/work /rootfs/harness \
     && mkfs.erofs -E noinline_data /rootfs.erofs /rootfs
 
 # Runtime stage
