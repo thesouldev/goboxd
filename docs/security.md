@@ -44,3 +44,9 @@ A gVisor vulnerability could give an attacker access to the container as an unpr
 - all egress blocked, including the cloud metadata address
 - ingress restricted to the client application, with TLS outside the cluster
 - regular updates of the gVisor version pinned in the `Dockerfile`
+
+## Known limitations
+
+- Side-channel attacks through shared CPU caches are not prevented.
+- There is no per-client rate limit. Programs that sleep occupy a slot until the wall time limit.
+- The integrity of evaluation scores depends on the evaluator script. See [evaluators.md](evaluators.md).
