@@ -1,0 +1,27 @@
+name: TypeScript
+source: main.ts
+version: [tsc, --version]
+compile:
+  command:
+    - tsc
+    - --strict
+    - --target
+    - es2024
+    - --module
+    - commonjs
+    - --types
+    - node
+    - --typeRoots
+    - /usr/local/lib/node_modules/@types
+    - "{args}"
+    - "{source}"
+  limits:
+    time_ms: 10000
+    memory_mb: 1024
+    processes: 128
+run:
+  command: [node, "--max-old-space-size={heap_mb}", "{name}.js", "{args}"]
+  # SIGABRT on heap exhaustion.
+  memory_exit_code: 134
+  limits:
+    time_ms: 9000
