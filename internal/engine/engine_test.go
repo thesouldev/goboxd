@@ -120,3 +120,18 @@ func TestAllTestsRunAfterFailure(t *testing.T) {
 		t.Errorf("statuses = %v", got)
 	}
 }
+
+func TestSandboxFailureIsAnError(t *testing.T) {
+	broken := errors.New("broken")
+	e, fake := newEngine(func(sandbox.Command) (sandbox.Result, error) { return sandbox.Result{}, broken })
+	if _, err := e.Run(t.Context(), RunRequest{Pack: compiled, Tests: []Test{{}}}); !errors.Is(err, broken) {
+		t.Errorf("compile: err = %v", err)
+	}
+	pack := &language.Pack{Run: language.Step{Command: []string{"x"}}}
+	if _, err := e.Run(t.Context(), RunRequest{Pack: pack, Tests: []Test{{}, {}}}); !errors.Is(err, broken) {
+		t.Errorf("tests: err = %v", err)
+	}
+	if fake.opened.Load() != fake.closed.Load() {
+		t.Error("workspace leaked")
+	}
+}
