@@ -1,0 +1,9 @@
+name: JavaScript
+source: main.js
+version: [node, --version]
+run:
+  command: [node, "--max-old-space-size={heap_mb}", "{source}", "{args}"]
+  # SIGABRT on heap exhaustion.
+  memory_exit_code: 134
+  limits:
+    time_ms: 9000
