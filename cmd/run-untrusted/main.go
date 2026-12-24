@@ -1,5 +1,5 @@
 // Command run-untrusted executes untrusted code as an unprivileged user inside
-// an evaluator sandbox, isolated from the evaluator's files and output.
+// a harness sandbox, isolated from the harness's files and output.
 package main
 
 import (
@@ -34,11 +34,11 @@ func main() {
 	}
 	for fd := 1; fd <= 2; fd++ {
 		if sharesOutput(fd) {
-			refuse("stdout and stderr must be redirected, because the submission could write to the evaluator's output")
+			refuse("stdout and stderr must be redirected, because the untrusted program could write to the harness's output")
 		}
 	}
 
-	// Prevent inheritance of the evaluator's file descriptors.
+	// Prevent inheritance of the harness's file descriptors.
 	if _, _, errno := syscall.RawSyscall(sysCloseRange, firstExtraDescriptor, math.MaxUint32, closeRangeCloexec); errno != 0 {
 		refuse("close_range: " + errno.Error())
 	}
@@ -51,7 +51,7 @@ func main() {
 	cmd.Dir = workDir
 	cmd.Env = append(os.Environ(), "HOME=/tmp")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	// The evaluator's own stdin is replaced by /dev/null.
+	// The harness's own stdin is replaced by /dev/null.
 	if !sameFile(0, 0) {
 		cmd.Stdin = os.Stdin
 	}
@@ -109,20 +109,20 @@ func killDescendants() {
 	}
 }
 
-// sharesOutput reports whether fd refers to the evaluator's stdout or stderr.
-// The evaluator is PID 1 in its sandbox.
+// sharesOutput reports whether fd refers to the harness's stdout or stderr.
+// The harness is PID 1 in its sandbox.
 func sharesOutput(fd int) bool {
 	return sameFile(fd, 1) || sameFile(fd, 2)
 }
 
-// sameFile compares a descriptor of this process with one of the evaluator.
-func sameFile(fd, evaluatorFD int) bool {
+// sameFile compares a descriptor of this process with one of the harness.
+func sameFile(fd, harnessFD int) bool {
 	own, err := os.Stat(fmt.Sprintf("/proc/self/fd/%d", fd))
 	if err != nil {
 		return false
 	}
-	evaluator, err := os.Stat(fmt.Sprintf("/proc/1/fd/%d", evaluatorFD))
-	return err != nil || os.SameFile(own, evaluator)
+	harness, err := os.Stat(fmt.Sprintf("/proc/1/fd/%d", harnessFD))
+	return err != nil || os.SameFile(own, harness)
 }
 
 func refuse(message string) {
