@@ -26,10 +26,10 @@ const (
 	writeTimeout = 30 * time.Second
 )
 
-// Engine executes run and evaluate requests.
+// Engine executes run and verify requests.
 type Engine interface {
 	Run(ctx context.Context, req engine.RunRequest) (engine.RunReport, error)
-	Evaluate(ctx context.Context, req engine.EvaluateRequest) (engine.CommandReport, error)
+	Verify(ctx context.Context, req engine.VerifyRequest) (engine.CommandReport, error)
 }
 
 // Config contains the dependencies and settings of the API.
@@ -206,7 +206,7 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	report, err := s.config.Engine.Evaluate(r.Context(), req)
+	report, err := s.config.Engine.Verify(r.Context(), req)
 	if err != nil {
 		s.fail(w, r, err)
 		return

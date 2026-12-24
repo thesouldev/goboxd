@@ -136,14 +136,14 @@ func TestSandboxFailureIsAnError(t *testing.T) {
 	}
 }
 
-func TestEvaluateCommand(t *testing.T) {
+func TestVerifyCommand(t *testing.T) {
 	var got sandbox.Command
 	e, _ := newEngine(func(c sandbox.Command) (sandbox.Result, error) {
 		got = c
 		return sandbox.Result{Stdout: []byte("{}")}, nil
 	})
 	pack := &language.Pack{Source: "main.py", Run: language.Step{Command: []string{"python3", "{source}", "{args}"}}}
-	report, err := e.Evaluate(t.Context(), EvaluateRequest{Pack: pack, Args: []string{"answer.zip"}})
+	report, err := e.Verify(t.Context(), VerifyRequest{Pack: pack, Args: []string{"answer.zip"}})
 	if err != nil || report.Status != StatusOK {
 		t.Fatalf("report = %+v, err = %v", report, err)
 	}

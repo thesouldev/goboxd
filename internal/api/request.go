@@ -167,8 +167,8 @@ func (s *Server) parseRun(req runRequest) (engine.RunRequest, error) {
 	return out, nil
 }
 
-func (s *Server) parseVerify(req verifyRequest) (engine.EvaluateRequest, error) {
-	var none engine.EvaluateRequest
+func (s *Server) parseVerify(req verifyRequest) (engine.VerifyRequest, error) {
+	var none engine.VerifyRequest
 	pack, err := s.pack(req.Language)
 	if err != nil {
 		return none, err
@@ -182,7 +182,7 @@ func (s *Server) parseVerify(req verifyRequest) (engine.EvaluateRequest, error) 
 	if err := checkArgs("args", req.Args); err != nil {
 		return none, err
 	}
-	out := engine.EvaluateRequest{Pack: pack, Script: []byte(req.Script), Args: req.Args, Stdin: []byte(req.Stdin)}
+	out := engine.VerifyRequest{Pack: pack, Script: []byte(req.Script), Args: req.Args, Stdin: []byte(req.Stdin)}
 	if out.HarnessFiles, err = parseFiles("harness_files", req.HarnessFiles, pack.Source); err != nil {
 		return none, err
 	}

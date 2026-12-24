@@ -16,10 +16,10 @@ import (
 )
 
 type fakeEngine struct {
-	run      engine.RunRequest
-	evaluate engine.EvaluateRequest
-	err      error
-	output   []byte
+	run    engine.RunRequest
+	verify engine.VerifyRequest
+	err    error
+	output []byte
 }
 
 func (f *fakeEngine) Run(_ context.Context, req engine.RunRequest) (engine.RunReport, error) {
@@ -27,8 +27,8 @@ func (f *fakeEngine) Run(_ context.Context, req engine.RunRequest) (engine.RunRe
 	return engine.RunReport{Status: engine.StatusOK, Tests: []engine.CommandReport{{Status: engine.StatusOK, Match: engine.MatchExact, Stdout: append([]byte("42"), f.output...)}}}, f.err
 }
 
-func (f *fakeEngine) Evaluate(_ context.Context, req engine.EvaluateRequest) (engine.CommandReport, error) {
-	f.evaluate = req
+func (f *fakeEngine) Verify(_ context.Context, req engine.VerifyRequest) (engine.CommandReport, error) {
+	f.verify = req
 	return engine.CommandReport{Status: engine.StatusOK}, f.err
 }
 
@@ -180,7 +180,7 @@ func FuzzRequests(f *testing.F) {
 			if rec.Code != 200 && rec.Code != 400 {
 				t.Errorf("%s: status = %d", path, rec.Code)
 			}
-			for _, file := range append(fake.run.Files, append(fake.evaluate.Files, fake.evaluate.HarnessFiles...)...) {
+			for _, file := range append(fake.run.Files, append(fake.verify.Files, fake.verify.HarnessFiles...)...) {
 				if strings.HasPrefix(file.Name, "/") || slices.Contains(strings.Split(file.Name, "/"), "..") {
 					t.Errorf("%s let through file name %q", path, file.Name)
 				}

@@ -55,8 +55,8 @@ type RunRequest struct {
 	Tests         []Test
 }
 
-// EvaluateRequest describes the evaluation of untrusted files by a trusted script.
-type EvaluateRequest struct {
+// VerifyRequest describes the evaluation of untrusted files by a trusted script.
+type VerifyRequest struct {
 	Pack         *language.Pack
 	Script       []byte
 	HarnessFiles []sandbox.File
@@ -180,8 +180,8 @@ func (e *Engine) tests(ctx context.Context, reservation *scheduler.Reservation, 
 	return reports, context.Cause(ctx)
 }
 
-// Evaluate executes the evaluator script.
-func (e *Engine) Evaluate(ctx context.Context, req EvaluateRequest) (CommandReport, error) {
+// Verify executes the evaluator script.
+func (e *Engine) Verify(ctx context.Context, req VerifyRequest) (CommandReport, error) {
 	reservation, err := e.scheduler.Reserve(1)
 	if err != nil {
 		return CommandReport{}, err
