@@ -134,21 +134,21 @@ open("/work/main.py", "w").write("print('changed')")`
 // TestHostileWorkspace leaves symbolic links, FIFOs and unreadable directories in
 // the workspace, which must not affect cleanup or later requests.
 func TestHostileWorkspace(t *testing.T) {
-	const evaluator = `
+	const harness = `
 import os, subprocess
 print(subprocess.run(["run-untrusted", "bash", "/work/hostile.sh"], capture_output=True, text=True).returncode)`
 	const hostile = `
 ln -s /etc/passwd link
 ln -s /proc/self/environ environ
 ln -s . loop
-ln -sfn /harness evaluator
+ln -sfn /harness harness
 mkfifo pipe
 mkdir -p locked/deep && touch locked/deep/file && chmod 000 locked
 mkdir -p $(printf 'd/%.0s' {1..200})
 touch -- '-rf' $'new\nline'`
 	for range 3 {
-		got := evaluate(t, object{
-			"language": "py3", "script": evaluator, "files": []object{{"name": "hostile.sh", "content": hostile}},
+		got := verify(t, object{
+			"language": "py3", "script": harness, "files": []object{{"name": "hostile.sh", "content": hostile}},
 		})
 		if got.Status != "ok" || got.Stdout != "0\n" || got.WallMS > 5000 {
 			t.Errorf("result = %+v", got)
