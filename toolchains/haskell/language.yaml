@@ -1,0 +1,10 @@
+name: Haskell
+source: main.hs
+version: [ghc, --version]
+compile:
+  command: [ghc, -O, -o, main, "{source}", "{args}"]
+  limits:
+    time_ms: 20000
+    memory_mb: 1024
+run:
+  command: [./main, "{args}"]
