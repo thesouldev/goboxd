@@ -10,10 +10,12 @@ run:
 	$(COMPOSE) up goboxd
 
 test:
-	$(TOOLS) go test ./...
+	$(TOOLS) go test -race ./...
 
 integration:
-	$(TOOLS) go test -tags=integration ./tests/...
+	$(COMPOSE) up -d --build goboxd
+	$(TOOLS) go test -count=1 -tags=integration ./tests/...; status=$$?; \
+		$(COMPOSE) down; exit $$status
 
 lint:
 	$(TOOLS) golangci-lint run ./...

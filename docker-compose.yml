@@ -4,18 +4,22 @@ services:
       context: .
       target: runtime
     image: goboxd:dev
-    container_name: goboxd
     ports:
       - "8080:8080"
-    privileged: true
 
   tools:
     build:
       context: .
-      target: builder
+      target: tools
     image: goboxd-tools:dev
     volumes:
       - .:/src
-    working_dir: /src
+      - go-cache:/root/.cache
+      - go-mod:/go/pkg/mod
+    environment:
+      GOBOXD_URL: http://goboxd:8080
     profiles: ["tools"]
-    entrypoint: []
+
+volumes:
+  go-cache:
+  go-mod:
