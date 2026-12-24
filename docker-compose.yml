@@ -8,6 +8,8 @@ services:
       args:
         LANGUAGES: ${LANGUAGES:-}
     image: goboxd:dev
+    # Allows test requests from the published API reference.
+    command: [-cors-origin=https://thesouldev.github.io]
     environment:
       GOBOXD_TOKEN: ${GOBOXD_TOKEN:-local-development}
     ports:
