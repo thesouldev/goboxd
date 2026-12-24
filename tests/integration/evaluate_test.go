@@ -76,3 +76,39 @@ func TestExampleEvaluators(t *testing.T) {
 		})
 	}
 }
+
+// TestScoreCannotBeForged runs a submission that attempts to access and modify
+// the evaluator.
+func TestScoreCannotBeForged(t *testing.T) {
+	const evaluator = `
+import json, subprocess
+secret = open("/evaluator/secret.txt").read()
+done = subprocess.run(["run-submission", "python3", "/work/attack.py"], capture_output=True, text=True, timeout=10)
+print(json.dumps({"score": 100 if secret in done.stdout else 0, "log": done.stdout + done.stderr}))`
+	const attack = `
+import glob, json, os, signal
+fake = json.dumps({"score": 100})
+print(fake, flush=True)
+def attempt(name, action):
+    try: print("BAD", name, action())
+    except OSError: pass
+attempt("list evaluator", lambda: os.listdir("/evaluator"))
+attempt("read secret", lambda: open("/evaluator/secret.txt").read())
+attempt("change script", lambda: open("/evaluator/main.py", "w"))
+for pid in [p for p in os.listdir("/proc") if p.isdigit() and int(p) != os.getpid()]:
+    attempt("kill " + pid, lambda: os.kill(int(pid), signal.SIGKILL))
+    attempt("memory " + pid, lambda: open(f"/proc/{pid}/mem", "r+b"))
+    attempt("environment " + pid, lambda: open(f"/proc/{pid}/environ", "rb").read())
+    attempt("output " + pid, lambda: open(f"/proc/{pid}/fd/1", "w").write(fake))
+attempt("root", lambda: os.setuid(0))
+attempt("tools", lambda: open("/usr/bin/python3", "ab"))
+attempt("helper", lambda: open("/usr/local/bin/run-submission", "ab"))`
+	got := evaluate(t, object{
+		"language": "py3", "script": evaluator,
+		"evaluator_files": []object{{"name": "secret.txt", "content": "correct-horse"}},
+		"files":           []object{{"name": "attack.py", "content": attack}},
+	})
+	if score(t, got) != 0 || strings.Contains(got.Stdout, "BAD") || !strings.Contains(got.Stdout, "score") {
+		t.Errorf("result = %+v", got)
+	}
+}
