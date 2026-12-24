@@ -1,0 +1,7 @@
+name: R
+source: main.R
+version: [R, --version]
+run:
+  command: [Rscript, --vanilla, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
