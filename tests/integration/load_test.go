@@ -110,9 +110,9 @@ func TestOverloadRejectsRequests(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	t.Logf("answers: %v", statuses)
+	t.Logf("responses: %v", statuses)
 	if statuses[200] == 0 || statuses[503] == 0 || statuses[200]+statuses[503] != 300 {
-		t.Errorf("answers = %v, want only 200 and 503", statuses)
+		t.Errorf("responses = %v, want only 200 and 503", statuses)
 	}
 	waitForIdle(t, time.Second)
 }
