@@ -60,7 +60,7 @@ func NewHandler(config Config) http.Handler {
 	mux.HandleFunc("GET /readyz", handleHealth)
 	mux.Handle("GET /v1/languages", s.authorized(s.handleLanguages))
 	mux.Handle("POST /v1/run", s.authorized(s.handleRun))
-	mux.Handle("POST /v1/evaluate", s.authorized(s.handleEvaluate))
+	mux.Handle("POST /v1/verify", s.authorized(s.handleVerify))
 	return mux
 }
 
@@ -188,14 +188,14 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-func (s *Server) handleEvaluate(w http.ResponseWriter, r *http.Request) {
-	var body evaluateRequest
+func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
+	var body verifyRequest
 	release, ok := s.decode(w, r, &body)
 	defer release()
 	if !ok {
 		return
 	}
-	req, err := s.parseEvaluate(body)
+	req, err := s.parseVerify(body)
 	if err != nil {
 		s.fail(w, r, err)
 		return

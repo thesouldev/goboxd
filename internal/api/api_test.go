@@ -78,7 +78,7 @@ func TestToken(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"/v1/run", "/v1/evaluate"} {
+	for _, path := range []string{"/v1/run", "/v1/verify"} {
 		if rec := send(t, config, http.MethodPost, path, "{}"); rec.Code != 401 {
 			t.Errorf("%s without a token: status = %d", path, rec.Code)
 		}
@@ -131,8 +131,8 @@ func TestRejects(t *testing.T) {
 		{"file is also a folder", "/v1/run", run(`,"files":[{"name":"a"},{"name":"a/b"}]`), "both a file and a folder"},
 		{"bad base64", "/v1/run", run(`,"files":[{"name":"a","content":"*","encoding":"base64"}]`), "not valid base64"},
 		{"compile options without compiler", "/v1/run", `{"language":"py3","source":"x","tests":[{}],"compile":{"args":["x"]}}`, `"field":"compile"`},
-		{"evaluator needs compiling", "/v1/evaluate", `{"language":"c","script":"x"}`, `"field":"language"`},
-		{"no script", "/v1/evaluate", `{"language":"py3"}`, `"field":"script"`},
+		{"evaluator needs compiling", "/v1/verify", `{"language":"c","script":"x"}`, `"field":"language"`},
+		{"no script", "/v1/verify", `{"language":"py3"}`, `"field":"script"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -174,7 +174,7 @@ func FuzzRequests(f *testing.F) {
 	f.Add(`{"language":"c","source":"x","tests":[{}],"files":[{"name":"a/b","content":"AA==","encoding":"base64"}]}`)
 	f.Add(`{"language":"py3","script":"x","harness_files":[{"name":"../x"}],"args":["a"]}`)
 	f.Fuzz(func(t *testing.T, body string) {
-		for _, path := range []string{"/v1/run", "/v1/evaluate"} {
+		for _, path := range []string{"/v1/run", "/v1/verify"} {
 			fake := &fakeEngine{}
 			rec := send(t, testConfig(fake), http.MethodPost, path, body)
 			if rec.Code != 200 && rec.Code != 400 {

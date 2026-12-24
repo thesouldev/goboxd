@@ -22,7 +22,7 @@ func example(t *testing.T, name string) string {
 func evaluate(t *testing.T, body object) command {
 	t.Helper()
 	var got command
-	post(t, "/v1/evaluate", body, &got)
+	post(t, "/v1/verify", body, &got)
 	return got
 }
 

@@ -82,7 +82,7 @@ type file struct {
 	Encoding string `json:"encoding"`
 }
 
-type evaluateRequest struct {
+type verifyRequest struct {
 	Language     string          `json:"language"`
 	Script       string          `json:"script"`
 	HarnessFiles list[file]      `json:"harness_files"`
@@ -167,7 +167,7 @@ func (s *Server) parseRun(req runRequest) (engine.RunRequest, error) {
 	return out, nil
 }
 
-func (s *Server) parseEvaluate(req evaluateRequest) (engine.EvaluateRequest, error) {
+func (s *Server) parseVerify(req verifyRequest) (engine.EvaluateRequest, error) {
 	var none engine.EvaluateRequest
 	pack, err := s.pack(req.Language)
 	if err != nil {
