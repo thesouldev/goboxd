@@ -150,3 +150,15 @@ print(subprocess.run(read, capture_output=True, text=True, input="given").stdout
 		t.Errorf("result = %+v", got)
 	}
 }
+
+func TestHelperRefusesSharedOutput(t *testing.T) {
+	got := evaluate(t, object{
+		"language": "bash", "script": "run-submission echo '{\"score\": 100}'; echo \"code $?\"; echo \"captured $(run-submission id -u 2>&1)\"",
+	})
+	if strings.Contains(got.Stdout, "score") || !strings.Contains(got.Stdout, "code 125") || !strings.Contains(got.Stderr, "must be redirected") {
+		t.Errorf("result = %+v", got)
+	}
+	if !strings.Contains(got.Stdout, "captured 65534") {
+		t.Errorf("captured output should work: %+v", got)
+	}
+}
