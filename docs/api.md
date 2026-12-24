@@ -64,3 +64,14 @@ The response has the same fields as `compile` above. The format of `stdout` is d
 ## GET /v1/languages
 
 Returns installed languages, versions, default limits and the server's maximum limits.
+
+## Limits
+
+| Limit | Meaning |
+|---|---|
+| `time_ms` | CPU time. Wall time is limited to this value plus one second |
+| `memory_mb` | Total memory of all processes, including files written to memory |
+| `processes` | Maximum number of processes and threads |
+| `output_kb` | Maximum size of stdout and stderr, each |
+
+Omitted limits use the language's defaults. Values above the server's maximum are rejected. An additional 32 MB and 100 ms are allocated for sandbox overhead.
