@@ -50,7 +50,7 @@ make test         # run unit tests
 make integration  # run end to end tests
 make lint         # run static analysis
 make bench        # measure the cost of gVisor
-make load         # simulate a burst of submissions
+make load         # simulate a burst of requests
 make fuzz         # fuzz request parsing
 ```
 
