@@ -1,0 +1,11 @@
+name: Go
+source: main.go
+version: [go, version]
+compile:
+  command: [env, GOCACHE=/opt/go-cache, CGO_ENABLED=0, go, build, -o, main, "{args}", "{source}"]
+  limits:
+    time_ms: 15000
+    memory_mb: 1024
+    processes: 128
+run:
+  command: [./main, "{args}"]
