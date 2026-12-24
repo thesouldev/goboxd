@@ -9,7 +9,7 @@ import (
 // Sandbox executes untrusted commands.
 type Sandbox interface {
 	// NewWorkspace creates the files of a request. Private files are readable
-	// only in ModeEvaluate.
+	// only in ModeVerify.
 	NewWorkspace(files, private []File) (Workspace, error)
 	// Run returns an error only for sandbox failures. Command failures are
 	// reported in the Result.
@@ -43,8 +43,8 @@ const (
 	ModeRun Mode = iota
 	// ModeCompile persists writes to the workspace.
 	ModeCompile
-	// ModeEvaluate runs as root inside the sandbox and discards all writes.
-	ModeEvaluate
+	// ModeVerify runs as root inside the sandbox and discards all writes.
+	ModeVerify
 )
 
 // WorkDir and PrivateDir are the mount points of the workspace files.

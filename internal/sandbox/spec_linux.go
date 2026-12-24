@@ -44,7 +44,7 @@ func ociSpec(id, image string, command Command, w *workspace) object {
 	if command.Mode != ModeRun {
 		annotations["dev.gvisor.spec.rootfs.overlay"] = "memory"
 	}
-	if command.Mode == ModeEvaluate {
+	if command.Mode == ModeVerify {
 		// Interpreters load code from the home and working directories, so
 		// neither can be writable by the submission.
 		user, home, cwd = guestRoot, "/root", PrivateDir

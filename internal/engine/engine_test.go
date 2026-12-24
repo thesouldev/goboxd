@@ -147,7 +147,7 @@ func TestVerifyCommand(t *testing.T) {
 	if err != nil || report.Status != StatusOK {
 		t.Fatalf("report = %+v, err = %v", report, err)
 	}
-	if !slices.Equal(got.Args, []string{"python3", "/harness/main.py", "answer.zip"}) || got.Mode != sandbox.ModeEvaluate {
+	if !slices.Equal(got.Args, []string{"python3", "/harness/main.py", "answer.zip"}) || got.Mode != sandbox.ModeVerify {
 		t.Errorf("command = %+v", got)
 	}
 }

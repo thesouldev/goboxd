@@ -198,7 +198,7 @@ func (e *Engine) Verify(ctx context.Context, req VerifyRequest) (CommandReport, 
 	return e.command(ctx, reservation, files, "verify", req.Pack.Run, sandbox.Command{
 		Args:   append(args, req.Args...),
 		Stdin:  req.Stdin,
-		Mode:   sandbox.ModeEvaluate,
+		Mode:   sandbox.ModeVerify,
 		Limits: toLimits(req.Limits),
 	})
 }
