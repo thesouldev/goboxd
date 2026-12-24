@@ -99,3 +99,24 @@ func TestCompileErrorSkipsTests(t *testing.T) {
 		t.Errorf("report = %+v, err = %v", report, err)
 	}
 }
+
+func TestAllTestsRunAfterFailure(t *testing.T) {
+	e, _ := newEngine(func(c sandbox.Command) (sandbox.Result, error) {
+		if string(c.Stdin) == "bad" {
+			return sandbox.Result{ExitCode: 1}, nil
+		}
+		return sandbox.Result{}, nil
+	})
+	pack := &language.Pack{Run: language.Step{Command: []string{"x"}}}
+	report, err := e.Run(t.Context(), RunRequest{Pack: pack, Tests: []Test{{Stdin: []byte("bad")}, {}, {}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []Status
+	for _, test := range report.Tests {
+		got = append(got, test.Status)
+	}
+	if !slices.Equal(got, []Status{StatusRuntimeError, StatusOK, StatusOK}) || report.Compile != nil {
+		t.Errorf("statuses = %v", got)
+	}
+}
