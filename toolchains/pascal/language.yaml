@@ -1,0 +1,10 @@
+name: Pascal
+source: main.pas
+version: [fpc, -iV]
+compile:
+  command: [fpc, -O2, -omain, "{args}", "{source}"]
+  limits:
+    time_ms: 5000
+    memory_mb: 512
+run:
+  command: [./main, "{args}"]
