@@ -195,7 +195,7 @@ func (e *Engine) Verify(ctx context.Context, req VerifyRequest) (CommandReport, 
 	source := path.Join(sandbox.PrivateDir, script.Name)
 	// Request arguments follow the script path.
 	args := language.Expand(req.Pack.Run.Command, source, req.Limits.MemoryMB, nil)
-	return e.command(ctx, reservation, files, "evaluate", req.Pack.Run, sandbox.Command{
+	return e.command(ctx, reservation, files, "verify", req.Pack.Run, sandbox.Command{
 		Args:   append(args, req.Args...),
 		Stdin:  req.Stdin,
 		Mode:   sandbox.ModeEvaluate,
