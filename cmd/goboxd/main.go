@@ -36,6 +36,7 @@ type config struct {
 	image       string
 	noAuth      bool
 	token       string
+	corsOrigin  string
 	slots       int
 	memoryMB    int
 	maxWait     time.Duration
@@ -49,6 +50,7 @@ func main() {
 	flag.StringVar(&c.toolchains, "toolchains", "/var/lib/goboxd/toolchains", "folder with the installed language definitions")
 	flag.StringVar(&c.image, "image", "/var/lib/goboxd/rootfs.erofs", "disk image that sandboxes see as their root")
 	flag.BoolVar(&c.noAuth, "no-auth", false, "accept requests without a token")
+	flag.StringVar(&c.corsOrigin, "cors-origin", "", "origin of a web page that may call the API, empty for none")
 	flag.IntVar(&c.slots, "slots", runtime.GOMAXPROCS(0), "commands to run at once")
 	flag.IntVar(&c.memoryMB, "memory-mb", 0, "memory to share out, 0 to use what the container has")
 	flag.DurationVar(&c.maxWait, "max-wait", 2*time.Second, "turn requests away when they would wait longer")
@@ -106,6 +108,7 @@ func run(ctx context.Context, c config) error {
 		Versions:    versions,
 		MaxLimits:   c.maxLimits,
 		Token:       c.token,
+		CORSOrigin:  c.corsOrigin,
 		BufferBytes: buffers,
 	})
 	slog.Info("ready", "addr", c.addr, "languages", len(packs), "slots", c.slots, "memory_mb", budget>>20)

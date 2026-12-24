@@ -85,6 +85,33 @@ func TestToken(t *testing.T) {
 	}
 }
 
+func TestCORS(t *testing.T) {
+	const page = "https://docs.example"
+	tests := []struct {
+		name, allowed, origin, method string
+		status                        int
+		header                        string
+	}{
+		{"off", "", page, http.MethodOptions, 405, ""},
+		{"preflight", page, page, http.MethodOptions, 204, page},
+		{"token still required", page, page, http.MethodPost, 401, page},
+		{"other origin", page, "https://other.example", http.MethodOptions, 405, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			config := testConfig(&fakeEngine{})
+			config.Token, config.CORSOrigin = "secret", tt.allowed
+			req := httptest.NewRequestWithContext(t.Context(), tt.method, "/v1/run", strings.NewReader("{}"))
+			req.Header.Set("Origin", tt.origin)
+			rec := httptest.NewRecorder()
+			NewHandler(config).ServeHTTP(rec, req)
+			if got := rec.Header().Get("Access-Control-Allow-Origin"); rec.Code != tt.status || got != tt.header {
+				t.Errorf("status = %d, allowed origin = %q, want %d and %q", rec.Code, got, tt.status, tt.header)
+			}
+		})
+	}
+}
+
 func TestRunRequest(t *testing.T) {
 	fake := &fakeEngine{}
 	rec := send(t, testConfig(fake), http.MethodPost, "/v1/run", `{

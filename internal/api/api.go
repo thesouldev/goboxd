@@ -41,6 +41,8 @@ type Config struct {
 	MaxLimits language.Limits
 	// Token is the required bearer token. Empty disables authentication.
 	Token string
+	// CORSOrigin is the origin of a web page that may call the API. Empty allows none.
+	CORSOrigin string
 	// BufferBytes limits the memory for request bodies and program output.
 	BufferBytes int64
 }
@@ -61,7 +63,31 @@ func NewHandler(config Config) http.Handler {
 	mux.Handle("GET /v1/languages", s.authorized(s.handleLanguages))
 	mux.Handle("POST /v1/run", s.authorized(s.handleRun))
 	mux.Handle("POST /v1/verify", s.authorized(s.handleVerify))
-	return mux
+	if config.CORSOrigin == "" {
+		return mux
+	}
+	return allowOrigin(config.CORSOrigin, mux)
+}
+
+// allowOrigin adds the CORS headers that browsers require for calls from origin.
+func allowOrigin(origin string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Vary", "Origin")
+		if r.Header.Get("Origin") != origin {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Access-Control-Expose-Headers", "Retry-After")
+		// Browsers send preflight requests without the token.
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) authorized(next http.HandlerFunc) http.Handler {
