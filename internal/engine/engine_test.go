@@ -86,3 +86,16 @@ func TestVerdicts(t *testing.T) {
 		})
 	}
 }
+
+func TestCompileErrorSkipsTests(t *testing.T) {
+	e, _ := newEngine(func(c sandbox.Command) (sandbox.Result, error) {
+		if c.Mode != sandbox.ModeCompile {
+			t.Error("tests ran after a compile error")
+		}
+		return sandbox.Result{ExitCode: 1, Stderr: []byte("bad code")}, nil
+	})
+	report, err := e.Run(t.Context(), RunRequest{Pack: compiled, Source: "main.c", Tests: []Test{{}, {}}})
+	if err != nil || report.Status != StatusCompileError || report.Compile.Status != StatusCompileError || len(report.Tests) != 0 {
+		t.Errorf("report = %+v, err = %v", report, err)
+	}
+}
