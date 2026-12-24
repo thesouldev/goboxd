@@ -46,3 +46,17 @@ The top-level status is the first status that is not `ok`. All tests run regardl
 | `time_limit`, `memory_limit`, `output_limit` | Terminated for exceeding the limit |
 
 `match` is the result of the output comparison, independent of the status: `exact`, `whitespace` when only leading or trailing whitespace differs, or `none`. Invalid UTF-8 in the output is replaced with U+FFFD.
+
+## POST /v1/evaluate
+
+Runs a trusted evaluator script against untrusted files. See [evaluators.md](evaluators.md).
+
+| Field | Meaning |
+|---|---|
+| `language` | Language of the script; compiled languages are not supported |
+| `script` | The evaluator script |
+| `evaluator_files` | Files placed in `/evaluator`, not readable by the submission |
+| `files` | Submission files, placed in `/work` |
+| `args`, `stdin`, `limits` | Passed to the script |
+
+The response has the same fields as `compile` above. The format of `stdout` is defined by the script.
