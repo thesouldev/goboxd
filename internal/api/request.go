@@ -83,13 +83,13 @@ type file struct {
 }
 
 type evaluateRequest struct {
-	Language       string          `json:"language"`
-	Script         string          `json:"script"`
-	EvaluatorFiles list[file]      `json:"evaluator_files"`
-	Files          list[file]      `json:"files"`
-	Args           list[string]    `json:"args"`
-	Stdin          string          `json:"stdin"`
-	Limits         language.Limits `json:"limits"`
+	Language     string          `json:"language"`
+	Script       string          `json:"script"`
+	HarnessFiles list[file]      `json:"harness_files"`
+	Files        list[file]      `json:"files"`
+	Args         list[string]    `json:"args"`
+	Stdin        string          `json:"stdin"`
+	Limits       language.Limits `json:"limits"`
 }
 
 // fieldError identifies an invalid request field.
@@ -183,7 +183,7 @@ func (s *Server) parseEvaluate(req evaluateRequest) (engine.EvaluateRequest, err
 		return none, err
 	}
 	out := engine.EvaluateRequest{Pack: pack, Script: []byte(req.Script), Args: req.Args, Stdin: []byte(req.Stdin)}
-	if out.EvaluatorFiles, err = parseFiles("evaluator_files", req.EvaluatorFiles, pack.Source); err != nil {
+	if out.HarnessFiles, err = parseFiles("harness_files", req.HarnessFiles, pack.Source); err != nil {
 		return none, err
 	}
 	if out.Files, err = parseFiles("files", req.Files, ""); err != nil {

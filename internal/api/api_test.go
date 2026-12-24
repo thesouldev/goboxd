@@ -172,7 +172,7 @@ func TestLoadErrors(t *testing.T) {
 
 func FuzzRequests(f *testing.F) {
 	f.Add(`{"language":"c","source":"x","tests":[{}],"files":[{"name":"a/b","content":"AA==","encoding":"base64"}]}`)
-	f.Add(`{"language":"py3","script":"x","evaluator_files":[{"name":"../x"}],"args":["a"]}`)
+	f.Add(`{"language":"py3","script":"x","harness_files":[{"name":"../x"}],"args":["a"]}`)
 	f.Fuzz(func(t *testing.T, body string) {
 		for _, path := range []string{"/v1/run", "/v1/evaluate"} {
 			fake := &fakeEngine{}
@@ -180,7 +180,7 @@ func FuzzRequests(f *testing.F) {
 			if rec.Code != 200 && rec.Code != 400 {
 				t.Errorf("%s: status = %d", path, rec.Code)
 			}
-			for _, file := range append(fake.run.Files, append(fake.evaluate.Files, fake.evaluate.EvaluatorFiles...)...) {
+			for _, file := range append(fake.run.Files, append(fake.evaluate.Files, fake.evaluate.HarnessFiles...)...) {
 				if strings.HasPrefix(file.Name, "/") || slices.Contains(strings.Split(file.Name, "/"), "..") {
 					t.Errorf("%s let through file name %q", path, file.Name)
 				}

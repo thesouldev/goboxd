@@ -41,7 +41,7 @@ func TestExampleEvaluators(t *testing.T) {
 	sql := func(query string) object {
 		return object{
 			"language": "py3-web", "script": example(t, "sql/evaluate.py"),
-			"evaluator_files": []object{
+			"harness_files": []object{
 				{"name": "schema.sql", "content": example(t, "sql/schema.sql")},
 				{"name": "answer.sql", "content": example(t, "sql/answer.sql")},
 			},
@@ -105,8 +105,8 @@ attempt("tools", lambda: open("/usr/bin/python3", "ab"))
 attempt("helper", lambda: open("/usr/local/bin/run-untrusted", "ab"))`
 	got := evaluate(t, object{
 		"language": "py3", "script": evaluator,
-		"evaluator_files": []object{{"name": "secret.txt", "content": "correct-horse"}},
-		"files":           []object{{"name": "attack.py", "content": attack}},
+		"harness_files": []object{{"name": "secret.txt", "content": "correct-horse"}},
+		"files":         []object{{"name": "attack.py", "content": attack}},
 	})
 	if score(t, got) != 0 || strings.Contains(got.Stdout, "BAD") || !strings.Contains(got.Stdout, "score") {
 		t.Errorf("result = %+v", got)

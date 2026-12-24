@@ -57,13 +57,13 @@ type RunRequest struct {
 
 // EvaluateRequest describes the evaluation of untrusted files by a trusted script.
 type EvaluateRequest struct {
-	Pack           *language.Pack
-	Script         []byte
-	EvaluatorFiles []sandbox.File
-	Files          []sandbox.File
-	Args           []string
-	Stdin          []byte
-	Limits         language.Limits
+	Pack         *language.Pack
+	Script       []byte
+	HarnessFiles []sandbox.File
+	Files        []sandbox.File
+	Args         []string
+	Stdin        []byte
+	Limits       language.Limits
 }
 
 // CommandReport is the result of one command.
@@ -189,7 +189,7 @@ func (e *Engine) Evaluate(ctx context.Context, req EvaluateRequest) (CommandRepo
 	defer reservation.Close()
 
 	script := sandbox.File{Name: req.Pack.Source, Content: req.Script}
-	files := e.lazyWorkspace(req.Files, append([]sandbox.File{script}, req.EvaluatorFiles...))
+	files := e.lazyWorkspace(req.Files, append([]sandbox.File{script}, req.HarnessFiles...))
 	defer files.close()
 
 	source := path.Join(sandbox.PrivateDir, script.Name)
