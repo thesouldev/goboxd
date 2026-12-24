@@ -46,7 +46,7 @@ func ociSpec(id, image string, command Command, w *workspace) object {
 	}
 	if command.Mode == ModeVerify {
 		// Interpreters load code from the home and working directories, so
-		// neither can be writable by the submission.
+		// neither can be writable by untrusted code.
 		user, home, cwd = guestRoot, "/root", PrivateDir
 		capabilities = []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_KILL", "CAP_SETGID", "CAP_SETUID"}
 		mounts = append(mounts, object{"destination": PrivateDir, "type": "bind", "source": w.privateDir(), "options": []string{"rw"}})
