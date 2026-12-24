@@ -1,0 +1,7 @@
+name: Ruby
+source: main.rb
+version: [ruby, --version]
+run:
+  command: [ruby, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
