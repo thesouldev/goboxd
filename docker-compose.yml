@@ -3,9 +3,23 @@ services:
     build:
       context: .
       target: runtime
+      additional_contexts:
+        extra-toolchains: ${EXTRA_TOOLCHAINS:-examples/toolchains}
+      args:
+        LANGUAGES: ${LANGUAGES:-}
     image: goboxd:dev
+    environment:
+      GOBOXD_TOKEN: ${GOBOXD_TOKEN:-local-development}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
+    # Required by gVisor, see docs/security.md.
+    cap_drop: [ALL]
+    cap_add: [SYS_ADMIN, SETUID, SETGID, SETFCAP, CHOWN]
+    security_opt:
+      - seccomp=unconfined
+      - writable-cgroups=true
+    cpus: 4
+    mem_limit: 4g
 
   tools:
     build:
@@ -18,6 +32,8 @@ services:
       - go-mod:/go/pkg/mod
     environment:
       GOBOXD_URL: http://goboxd:8080
+      GOBOXD_METRICS_URL: http://goboxd:9090/metrics
+      GOBOXD_TOKEN: ${GOBOXD_TOKEN:-local-development}
     profiles: ["tools"]
 
 volumes:
