@@ -21,3 +21,9 @@ goboxd is stateless. Each request contains all of its input, and no data is kept
 Verdicts are derived from the exit code, the timer and the cgroup counters. Program output is never parsed.
 
 Tests of a request can run concurrently. The compile step writes to the workspace. Test runs access it through an in-memory overlay, so their writes are isolated and discarded.
+
+## File systems
+
+All toolchains are stored in one read-only EROFS image, `rootfs.erofs`, which is the root file system of every sandbox. The goboxd container's own files are not visible.
+
+goboxd does not open workspace files after untrusted code has started. Results are returned through stdout and stderr only.
