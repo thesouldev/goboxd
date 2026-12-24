@@ -12,7 +12,7 @@ import (
 
 func example(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("../../examples/evaluators", name)) //nolint:gosec
+	data, err := os.ReadFile(filepath.Join("../../examples/harnesses", name)) //nolint:gosec
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func score(t *testing.T, got command) int {
 func TestExampleEvaluators(t *testing.T) {
 	sql := func(query string) object {
 		return object{
-			"language": "py3-web", "script": example(t, "sql/evaluate.py"),
+			"language": "py3-web", "script": example(t, "sql/harness.py"),
 			"harness_files": []object{
 				{"name": "schema.sql", "content": example(t, "sql/schema.sql")},
 				{"name": "answer.sql", "content": example(t, "sql/answer.sql")},
@@ -50,7 +50,7 @@ func TestExampleEvaluators(t *testing.T) {
 	}
 	flask := func(app string) object {
 		return object{
-			"language": "py3-web", "script": example(t, "flask/evaluate.py"),
+			"language": "py3-web", "script": example(t, "flask/harness.py"),
 			"files": []object{{"name": "app.py", "content": app}},
 		}
 	}
