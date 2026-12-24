@@ -16,5 +16,8 @@ linters:
       - path: _test\.go
         linters: [gosec]
         text: G704
+      # The benchmark runs commands as root and stops them through cgroups.
+      - path: tests/bench/
+        linters: [gosec, noctx]
 formatters:
   enable: [gofmt]
