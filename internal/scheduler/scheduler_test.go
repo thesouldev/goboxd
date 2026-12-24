@@ -98,3 +98,27 @@ func TestRequestCannotOccupyAllSlots(t *testing.T) {
 		}
 	})
 }
+
+func TestCancelledRunIsDequeued(t *testing.T) {
+	sched := New(1, 100, time.Hour)
+	reservation := reserve(t, sched, 3)
+	release, err := reservation.Acquire(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := reservation.Acquire(ctx, 1); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
+	}
+	release()
+	release, err = reservation.Acquire(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release()
+	reservation.Close()
+	if s := sched.Stats(); s.Pending != 0 || s.Running != 0 {
+		t.Errorf("stats = %+v", s)
+	}
+}
