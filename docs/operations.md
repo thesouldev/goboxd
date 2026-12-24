@@ -33,3 +33,7 @@ Metrics are served without authentication on a separate port. Access to this por
 | `goboxd_wait_seconds` | gauge | Estimated queue time |
 | `goboxd_rejected_total` | counter | Requests rejected by the scheduler |
 | `goboxd_commands_total` | counter | Completed commands by `kind` and `status` |
+
+## Startup
+
+Every toolchain is executed once before the server listens. A startup probe on `/readyz` is recommended.
