@@ -1,6 +1,6 @@
 # Development
 
-The design and the API are documented in the [wiki](https://github.com/thesouldev/goboxd/wiki).
+The design is documented in the [wiki](https://github.com/thesouldev/goboxd/wiki), and the endpoints in the [API reference](https://thesouldev.github.io/goboxd/).
 
 ## Prerequisites
 
@@ -43,6 +43,7 @@ curl -H "Authorization: Bearer local-development" localhost:8080/v1/languages
 
 | Directory | Contents |
 |---|---|
+| `api` | OpenAPI specification and its web page |
 | `cmd/goboxd` | Server |
 | `cmd/run-untrusted` | Helper that runs untrusted code inside a harness sandbox |
 | `internal` | API, engine, scheduler, sandbox, language loader |
