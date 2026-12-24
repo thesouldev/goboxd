@@ -1,0 +1,7 @@
+name: Bash
+source: main.sh
+version: [bash, --version]
+run:
+  command: [bash, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
