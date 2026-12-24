@@ -30,3 +30,12 @@ done = subprocess.run(
 - exits with code 125 if stdout or stderr is not redirected away from the evaluator's own output
 
 A submission started any other way can write its own score. Importing a submission into the evaluator has the same effect.
+
+## Requirements for scripts
+
+- Capture stdout and stderr of `run-submission`. The check covers only the output of the main script, not of nested scripts.
+- Do not pass secrets in `args` or on command lines. Command lines are readable by the submission. `evaluator_files` are not.
+- Do not run interpreters with `/work` or `/tmp` as the working directory or home directory. They can load code from these directories.
+- Pass an explicit environment to `run-submission` if the script's environment contains credentials.
+- Treat files in `/work` as untrusted after the submission has run. They can be symbolic links to `/evaluator`.
+- Stop `run-submission` with SIGTERM. SIGKILL, which Python sends on `timeout=`, does not terminate detached descendants until the evaluation ends.
