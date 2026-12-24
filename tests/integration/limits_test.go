@@ -123,3 +123,15 @@ os._exit(int(input()))`
 		}
 	}
 }
+
+func TestJavaClassName(t *testing.T) {
+	var result runResult
+	post(t, "/v1/run", object{
+		"language": "java", "source_name": "Answer.java",
+		"source": `public class Answer { public static void main(String[] a) { System.out.print(a[0]); } }`,
+		"run":    object{"args": []string{"hi"}}, "tests": []object{{"expected": "hi"}},
+	}, &result)
+	if result.Status != "ok" {
+		t.Errorf("result = %+v, compile = %+v", result, result.Compile)
+	}
+}
