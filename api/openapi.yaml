@@ -73,17 +73,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RunResponse"
-              example:
-                status: ok
-                tests:
-                  - status: ok
-                    match: exact
-                    exit_code: 0
-                    stdout: "42\n"
-                    stderr: ""
-                    cpu_ms: 41
-                    wall_ms: 35
-                    memory_kb: 11144
+              examples:
+                default:
+                  value:
+                    status: ok
+                    tests:
+                      - status: ok
+                        match: exact
+                        exit_code: 0
+                        stdout: "42\n"
+                        stderr: ""
+                        cpu_ms: 41
+                        wall_ms: 35
+                        memory_kb: 11144
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -108,24 +110,26 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/VerifyRequest"
-            example:
-              language: py3
-              script: |
-                import json
-                import subprocess
+            examples:
+              default:
+                value:
+                  language: py3
+                  script: |
+                    import json
+                    import subprocess
 
-                expected = json.load(open("/harness/expected.json"))
-                done = subprocess.run(
-                    ["run-untrusted", "python3", "/work/program.py"],
-                    capture_output=True, text=True, timeout=10,
-                )
-                print(json.dumps({"passed": done.stdout.split() == expected}))
-              harness_files:
-                - name: expected.json
-                  content: '["42"]'
-              files:
-                - name: program.py
-                  content: print(42)
+                    expected = json.load(open("/harness/expected.json"))
+                    done = subprocess.run(
+                        ["run-untrusted", "python3", "/work/program.py"],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    print(json.dumps({"passed": done.stdout.split() == expected}))
+                  harness_files:
+                    - name: expected.json
+                      content: '["42"]'
+                  files:
+                    - name: program.py
+                      content: print(42)
       responses:
         "200":
           description: Result of the harness. `stdout` holds the output of the harness, unchanged.
@@ -133,14 +137,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandResult"
-              example:
-                status: ok
-                exit_code: 0
-                stdout: "{\"passed\": true}\n"
-                stderr: ""
-                cpu_ms: 88
-                wall_ms: 70
-                memory_kb: 42380
+              examples:
+                default:
+                  value:
+                    status: ok
+                    exit_code: 0
+                    stdout: "{\"passed\": true}\n"
+                    stderr: ""
+                    cpu_ms: 88
+                    wall_ms: 70
+                    memory_kb: 42380
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -206,21 +212,25 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
-          example:
-            error:
-              code: invalid_request
-              field: run.limits.memory_mb
-              message: run.limits.memory_mb must be between 16 and 2048
+          examples:
+            default:
+              value:
+                error:
+                  code: invalid_request
+                  field: run.limits.memory_mb
+                  message: run.limits.memory_mb must be between 16 and 2048
     Unauthorized:
       description: Missing or wrong token
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
-          example:
-            error:
-              code: unauthorized
-              message: a valid bearer token is required
+          examples:
+            default:
+              value:
+                error:
+                  code: unauthorized
+                  message: a valid bearer token is required
     LengthRequired:
       description: Missing `Content-Length` header
       content:
@@ -248,10 +258,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
-          example:
-            error:
-              code: busy
-              message: server at capacity
+          examples:
+            default:
+              value:
+                error:
+                  code: busy
+                  message: server at capacity
     Healthy:
       description: Server is running
       content:
