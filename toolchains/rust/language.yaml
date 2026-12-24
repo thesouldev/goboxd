@@ -1,0 +1,10 @@
+name: Rust
+source: main.rs
+version: [rustc, --version]
+compile:
+  command: [rustc, --edition=2024, -O, -o, main, "{source}", "{args}"]
+  limits:
+    time_ms: 15000
+    memory_mb: 1024
+run:
+  command: [./main, "{args}"]
