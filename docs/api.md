@@ -75,3 +75,19 @@ Returns installed languages, versions, default limits and the server's maximum l
 | `output_kb` | Maximum size of stdout and stderr, each |
 
 Omitted limits use the language's defaults. Values above the server's maximum are rejected. An additional 32 MB and 100 ms are allocated for sandbox overhead.
+
+## Errors
+
+```json
+{"error": {"code": "invalid_request", "field": "run.limits.memory_mb", "message": "run.limits.memory_mb must be between 16 and 2048"}}
+```
+
+| HTTP status | Meaning | Retry |
+|---|---|---|
+| 400 | Invalid request; `field` identifies the location | No |
+| 401 | Missing or invalid token | No |
+| 411, 413 | Missing `Content-Length`, or body larger than 8 MB | No |
+| 500 | Sandbox failure, unrelated to the submitted code | Once |
+| 503 | Server at capacity | After `Retry-After` seconds, with jitter |
+
+Closing the connection terminates the request's sandboxes. Retries after client-side timeouts require backoff.
