@@ -19,7 +19,7 @@ goboxd is an HTTP service written in Go that compiles and runs untrusted code in
 
 ## Features
 
-- 22 languages, each defined by [one directory](docs/toolchains.md)
+- 22 languages, each defined by [one directory](https://github.com/thesouldev/goboxd/wiki/Toolchains)
 - One [gVisor](https://gvisor.dev) sandbox per compile and per test, with time, memory, process and output limits
 - Verdicts based on exit codes and kernel counters, not on program output
 - [Evaluator scripts](docs/evaluators.md) for exercises that require a database or a web server
