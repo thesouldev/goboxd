@@ -23,7 +23,7 @@ goboxd is an HTTP service written in Go that compiles and runs untrusted code in
 - One [gVisor](https://gvisor.dev) sandbox per compile and per test, with time, memory, process and output limits
 - Verdicts based on exit codes and kernel counters, not on program output
 - [Custom harnesses](https://github.com/thesouldev/goboxd/wiki/Custom-Harnesses) for programs that require a database or a web server
-- Admission control with load shedding
+- [Scheduling](https://github.com/thesouldev/goboxd/wiki/Scheduling) by available CPU and memory, with immediate rejection of excess requests
 - Stateless, without a database
 
 ## Getting started
