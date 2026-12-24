@@ -1,0 +1,10 @@
+name: C++
+source: main.cpp
+version: [g++, --version]
+compile:
+  command: [g++, -O2, -o, main, "{source}", "{args}"]
+  limits:
+    time_ms: 10000
+    memory_mb: 512
+run:
+  command: [./main, "{args}"]
