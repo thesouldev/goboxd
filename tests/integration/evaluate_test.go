@@ -43,7 +43,7 @@ func TestExampleEvaluators(t *testing.T) {
 			"language": "py3-web", "script": example(t, "sql/harness.py"),
 			"harness_files": []object{
 				{"name": "schema.sql", "content": example(t, "sql/schema.sql")},
-				{"name": "answer.sql", "content": example(t, "sql/answer.sql")},
+				{"name": "reference.sql", "content": example(t, "sql/reference.sql")},
 			},
 			"files": []object{{"name": "query.sql", "content": query}},
 		}
@@ -60,8 +60,8 @@ func TestExampleEvaluators(t *testing.T) {
 	}{
 		"sql right":            {sql("SELECT name FROM players WHERE goals >= 5 ORDER BY goals DESC;"), 100},
 		"sql wrong":            {sql("SELECT name FROM players;"), 0},
-		"sql reads answer":     {sql("\\i /harness/answer.sql"), 0},
-		"sql runs a shell":     {sql("\\! cat /harness/answer.sql /proc/1/environ"), 0},
+		"sql reads answer":     {sql("\\i /harness/reference.sql"), 0},
+		"sql runs a shell":     {sql("\\! cat /harness/reference.sql /proc/1/environ"), 0},
 		"sql changes the data": {sql("DELETE FROM players;"), 0},
 		"flask right":          {flask("from flask import Flask\napp = Flask(__name__)\n@app.get('/')\ndef home(): return 'home'\n@app.get('/add/<int:a>/<int:b>')\ndef add(a, b): return str(a + b)\n"), 100},
 		"flask half":           {flask("from flask import Flask\napp = Flask(__name__)\napp.get('/')(lambda: 'home')\n"), 50},
