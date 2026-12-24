@@ -18,6 +18,7 @@ test:
 integration:
 	$(COMPOSE) up -d --build goboxd
 	$(TOOLS) go test -count=1 -tags=integration ./tests/...; status=$$?; \
+		[ $$status -eq 0 ] || $(COMPOSE) logs goboxd; \
 		$(COMPOSE) down; exit $$status
 
 load:
@@ -34,5 +35,6 @@ lint:
 bench: build
 	docker build -t goboxd-bench:dev -f tests/bench/Dockerfile .
 	docker run --rm --cpus 4 --cap-drop ALL $(addprefix --cap-add ,$(BENCH_CAPS)) \
-		--security-opt seccomp=unconfined --security-opt writable-cgroups=true \
+		--security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+		--security-opt writable-cgroups=true \
 		goboxd-bench:dev $(ARGS)
