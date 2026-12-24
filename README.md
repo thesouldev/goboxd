@@ -15,16 +15,16 @@
 
 ## Overview
 
-goboxd is an HTTP service written in Go that compiles and runs untrusted code inside isolated sandboxes and returns the result. Optional test cases can be supplied to assert behaviour against expected output. It is built for safe execution of code across many languages, with strict isolation, bounded concurrency, and a plug and play language registry.
+goboxd is an HTTP service written in Go that compiles and runs untrusted code inside isolated sandboxes and returns the result. Test cases can check the output against what is expected.
 
 ## Features
 
-- Plug and play language registry driven by YAML
-- Isolation with [gVisor](https://gvisor.dev), which puts its own kernel between untrusted code and the host, plus cgroup limits
-- Bounded concurrency with request queuing
-- Fully containerised for local development and deployment
-- Per request resource limits for time, memory, and processes
-- Liveness and readiness probes for orchestration
+- 22 languages, each defined by [one directory](docs/toolchains.md)
+- One [gVisor](https://gvisor.dev) sandbox per compile and per test, with time, memory, process and output limits
+- Verdicts based on exit codes and kernel counters, not on program output
+- [Evaluator scripts](docs/evaluators.md) for exercises that require a database or a web server
+- Admission control with load shedding
+- Stateless, without a database
 
 ## Getting started
 
@@ -45,12 +45,34 @@ make build
 ### Usage
 
 ```sh
-make run          # start the service on :8080
+make run          # start the service on 127.0.0.1:8080
 make test         # run unit tests
 make integration  # run end to end tests
 make lint         # run static analysis
 make bench        # measure the cost of gVisor
+make load         # simulate a burst of submissions
+make fuzz         # fuzz request parsing
 ```
+
+```sh
+curl -H "Authorization: Bearer local-development" localhost:8080/v1/run -d '{
+  "language": "py3",
+  "source": "print(int(input()) * 2)",
+  "tests": [{"stdin": "21", "expected": "42\n"}]
+}'
+```
+
+A full build takes several minutes. `make build LANGUAGES="c py3"` builds a subset.
+
+## Documentation
+
+- [API](docs/api.md)
+- [Evaluator scripts](docs/evaluators.md)
+- [Toolchains and adding a language](docs/toolchains.md)
+- [Security](docs/security.md)
+- [Operations](docs/operations.md)
+- [Architecture](docs/architecture.md)
+- [Benchmarks](docs/benchmarks.md)
 
 ## Contributing
 
