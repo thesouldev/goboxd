@@ -63,3 +63,38 @@ func TestRejectsWhenOverloaded(t *testing.T) {
 	reservation.Close()
 	reserve(t, sched, 1).Close()
 }
+
+func TestRequestCannotOccupyAllSlots(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		sched := New(4, 100, time.Hour)
+		large, small := reserve(t, sched, 10), reserve(t, sched, 1)
+		for range 10 {
+			go func() {
+				release, err := large.Acquire(t.Context(), 1)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				time.Sleep(time.Minute)
+				release()
+			}()
+		}
+		synctest.Wait()
+		if running := sched.Stats().Running; running != 2 {
+			t.Errorf("one request runs %d commands, want 2 of 4", running)
+		}
+		start := time.Now()
+		release, err := small.Acquire(t.Context(), 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if waited := time.Since(start); waited != 0 {
+			t.Errorf("the second request waited %s", waited)
+		}
+		release()
+		time.Sleep(10 * time.Minute)
+		if s := sched.Stats(); s.Running != 0 || s.Pending != 0 {
+			t.Errorf("stats = %+v", s)
+		}
+	})
+}
