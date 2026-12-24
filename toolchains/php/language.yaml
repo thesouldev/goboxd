@@ -1,0 +1,8 @@
+name: PHP
+source: main.php
+version: [php, --version]
+run:
+  # Memory is limited by the sandbox.
+  command: [php, -d, memory_limit=-1, -d, display_errors=stderr, "{source}", "{args}"]
+  limits:
+    time_ms: 9000
