@@ -57,13 +57,13 @@ func TestVerdicts(t *testing.T) {
 		wantMatch  Match
 	}{
 		{"exact", sandbox.Result{Stdout: []byte("42\n")}, StatusOK, MatchExact},
-		{"whitespace", sandbox.Result{Stdout: []byte("42")}, StatusWrongAnswer, MatchWhitespace},
-		{"wrong", sandbox.Result{Stdout: []byte("41\n")}, StatusWrongAnswer, MatchNone},
+		{"whitespace", sandbox.Result{Stdout: []byte("42")}, StatusOutputMismatch, MatchWhitespace},
+		{"wrong", sandbox.Result{Stdout: []byte("41\n")}, StatusOutputMismatch, MatchNone},
 		{"right answer then crash", sandbox.Result{Stdout: []byte("42\n"), ExitCode: 139}, StatusRuntimeError, MatchExact},
 		{"right answer then timeout", sandbox.Result{Stdout: []byte("42\n"), Outcome: sandbox.TimeLimit}, StatusTimeLimit, MatchExact},
 		{"memory", sandbox.Result{Outcome: sandbox.MemoryLimit, ExitCode: 137}, StatusMemoryLimit, MatchNone},
 		{"output", sandbox.Result{Outcome: sandbox.OutputLimit}, StatusOutputLimit, MatchNone},
-		{"claims in stderr are ignored", sandbox.Result{Stdout: []byte("41"), Stderr: []byte("status: ok, time limit")}, StatusWrongAnswer, MatchNone},
+		{"claims in stderr are ignored", sandbox.Result{Stdout: []byte("41"), Stderr: []byte("status: ok, time limit")}, StatusOutputMismatch, MatchNone},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

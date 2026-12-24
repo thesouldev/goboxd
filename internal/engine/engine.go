@@ -18,13 +18,13 @@ type Status string
 
 // Verdicts are independent of stderr content.
 const (
-	StatusOK           Status = "ok"
-	StatusWrongAnswer  Status = "wrong_answer"
-	StatusCompileError Status = "compile_error"
-	StatusRuntimeError Status = "runtime_error"
-	StatusTimeLimit    Status = "time_limit"
-	StatusMemoryLimit  Status = "memory_limit"
-	StatusOutputLimit  Status = "output_limit"
+	StatusOK             Status = "ok"
+	StatusOutputMismatch Status = "output_mismatch"
+	StatusCompileError   Status = "compile_error"
+	StatusRuntimeError   Status = "runtime_error"
+	StatusTimeLimit      Status = "time_limit"
+	StatusMemoryLimit    Status = "memory_limit"
+	StatusOutputLimit    Status = "output_limit"
 )
 
 // Match is the result of the output comparison.
@@ -170,7 +170,7 @@ func (e *Engine) tests(ctx context.Context, reservation *scheduler.Reservation, 
 			if test.Expected != nil {
 				report.Match = compare(report.Stdout, *test.Expected)
 				if report.Status == StatusOK && report.Match != MatchExact {
-					report.Status = StatusWrongAnswer
+					report.Status = StatusOutputMismatch
 				}
 			}
 			reports[i] = report

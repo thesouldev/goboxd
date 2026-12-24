@@ -110,10 +110,10 @@ os._exit(int(input()))`
 	if got := run("0", "42\n"); got.Status != "ok" || got.Match != "exact" {
 		t.Errorf("correct: %+v", got)
 	}
-	if got := run("0", "42"); got.Status != "wrong_answer" || got.Match != "whitespace" {
+	if got := run("0", "42"); got.Status != "output_mismatch" || got.Match != "whitespace" {
 		t.Errorf("whitespace: %+v", got)
 	}
-	if got := run("0", "41"); got.Status != "wrong_answer" || got.Match != "none" {
+	if got := run("0", "41"); got.Status != "output_mismatch" || got.Match != "none" {
 		t.Errorf("wrong: %+v", got)
 	}
 	// runsc uses exit code 128 for internal errors.
