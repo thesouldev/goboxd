@@ -138,3 +138,15 @@ for name in (".profile", ".bash_profile", ".bashrc"):
 		t.Errorf("result = %+v", got)
 	}
 }
+
+func TestSubmissionCannotReadEvaluatorStdin(t *testing.T) {
+	const evaluator = `
+import subprocess
+read = ["run-submission", "python3", "-c", "import os, sys; print(repr(sys.stdin.read()), os.getcwd(), os.environ['HOME'])"]
+print(subprocess.run(read, capture_output=True, text=True).stdout.strip())
+print(subprocess.run(read, capture_output=True, text=True, input="given").stdout.strip())`
+	got := evaluate(t, object{"language": "py3", "script": evaluator, "stdin": "secret"})
+	if got.Stdout != "'' /work /tmp\n'given' /work /tmp\n" {
+		t.Errorf("result = %+v", got)
+	}
+}
