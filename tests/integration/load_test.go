@@ -66,3 +66,24 @@ func TestDisconnectReleasesSlot(t *testing.T) {
 	<-done
 	waitForIdle(t, time.Second)
 }
+
+// TestBlockedRequestDoesNotBlockOthers submits many tests that only sleep.
+func TestBlockedRequestDoesNotBlockOthers(t *testing.T) {
+	waitForIdle(t, 10*time.Second)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _, _, _ = request(ctx, http.MethodPost, "/v1/run", object{
+			"language": "py3", "source": "import time; time.sleep(1000)", "tests": []object{{}, {}, {}, {}, {}, {}, {}, {}},
+		})
+	}()
+	time.Sleep(500 * time.Millisecond)
+	start := time.Now()
+	if got := runCode(t, "py3", "print(1)", "", nil); got.Status != "ok" || time.Since(start) > time.Second {
+		t.Errorf("%s after %s", got.Status, time.Since(start))
+	}
+	cancel()
+	<-done
+	waitForIdle(t, time.Second)
+}
