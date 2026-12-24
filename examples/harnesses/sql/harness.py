@@ -18,7 +18,7 @@ def psql(*args):
 
 
 psql("-f", "/harness/schema.sql")
-psql("-c", "CREATE ROLE student LOGIN PASSWORD 'student'; GRANT SELECT ON ALL TABLES IN SCHEMA public TO student")
+psql("-c", "CREATE ROLE reader LOGIN PASSWORD 'reader'; GRANT SELECT ON ALL TABLES IN SCHEMA public TO reader")
 expected = psql("-f", "/harness/reference.sql")
 
 # Query files can contain shell commands, so psql runs unprivileged.
@@ -27,7 +27,7 @@ submission = subprocess.run(
     capture_output=True, text=True, timeout=10,
     env={
         "PATH": os.environ["PATH"], "PGHOST": os.environ["PGHOST"], "PGPORT": os.environ["PGPORT"],
-        "PGDATABASE": os.environ["PGDATABASE"], "PGUSER": "student", "PGPASSWORD": "student",
+        "PGDATABASE": os.environ["PGDATABASE"], "PGUSER": "reader", "PGPASSWORD": "reader",
     },
 )
 passed = submission.returncode == 0 and submission.stdout == expected
