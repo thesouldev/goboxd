@@ -34,3 +34,13 @@ The launcher runs as root in the container. A pod user namespace (`hostUsers: fa
 | Other sandboxes | Not visible. Each request uses separate host user IDs |
 
 `tests/integration/escape_test.go` verifies these restrictions.
+
+## Deployment requirements
+
+A gVisor vulnerability could give an attacker access to the container as an unprivileged user. The container holds `CAP_SYS_ADMIN`, so the deployment must limit the impact:
+
+- dedicated nodes without other workloads
+- no service account token and no additional secrets
+- all egress blocked, including the cloud metadata address
+- ingress restricted to the client application, with TLS outside the cluster
+- regular updates of the gVisor version pinned in the `Dockerfile`
