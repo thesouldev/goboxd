@@ -1,0 +1,9 @@
+name: Python 3 with Flask and PostgreSQL
+source: main.py
+version: [python3, --version]
+run:
+  command: [python3, "{source}", "{args}"]
+  limits:
+    time_ms: 20000
+    memory_mb: 512
+    processes: 128
